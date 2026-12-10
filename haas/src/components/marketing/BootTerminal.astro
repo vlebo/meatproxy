@@ -1,0 +1,67 @@
+---
+const lines: [string, string][] = [
+  ['cmd', '$ meatctl boot human'],
+  ['', ''],
+  ['ok', '[ OK ] Biological instance detected'],
+  ['ok', '[ OK ] Consciousness initialized'],
+  ['ok', '[ OK ] Physical interfaces available'],
+  ['warn', '[WARN] Motivation below threshold'],
+  ['warn', '[WARN] Caffeine level critical'],
+  ['fail', '[FAIL] Monday compatibility check'],
+  ['wait', '[WAIT] Awaiting coffee...'],
+];
+---
+
+<div class="panel term overflow-hidden" aria-label="Boot log">
+  <div class="panel-head !bg-[var(--mp-term-bg)] !text-[var(--mp-term-dim)] !border-[var(--mp-border)]">
+    <span>tty1 — meat-a81f</span>
+    <span aria-hidden="true">● ● ●</span>
+  </div>
+  <pre class="boot m-0 min-h-[15.5rem] overflow-x-auto p-4 text-[0.8rem] leading-relaxed"><code>{
+    lines.map(([k, t], i) => (
+      <span class:list={['line block', k]} style={`--i:${i}`}>{t || ' '}</span>
+    ))
+  }<span class="caret inline-block">█</span></code></pre>
+</div>
+
+<style>
+  .boot .ok {
+    color: var(--mp-term-ok);
+  }
+  .boot .warn {
+    color: var(--mp-term-warn);
+  }
+  .boot .fail {
+    color: var(--mp-term-err);
+  }
+  .boot .wait {
+    color: var(--mp-term-accent);
+  }
+  .boot .line {
+    opacity: 0;
+    animation: appear 0.01s forwards;
+    animation-delay: calc(var(--i) * 380ms + 200ms);
+  }
+  .caret {
+    animation: caret 1s steps(1) infinite;
+  }
+  @keyframes appear {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boot .line {
+      opacity: 1;
+      animation: none;
+    }
+    .caret {
+      animation: none;
+    }
+  }
+</style>

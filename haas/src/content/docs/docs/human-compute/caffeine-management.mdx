@@ -1,0 +1,123 @@
+---
+title: Caffeine management
+description: How caffeine works as compute fuel on MeatProxy, how to refuel instances, and how tea-preferring instances are handled.
+sidebar:
+  order: 4
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Caffeine is the primary fuel for meat instances. It does not create compute capacity, but it does remove the friction that prevents existing capacity from being used. This page describes how caffeine is modelled, how to refuel, and how to avoid both depletion and overdose.
+
+## The caffeine metric
+
+Every instance reports a `caffeine` metric from 0 to 100.
+
+- Instances start at a level between 40 and 70.
+- Caffeine decreases by **2 points per tick** while the instance is awake. It is preserved during sleep.
+- When caffeine falls below **10** on a running instance with caffeine enabled, the instance transitions to `awaiting_coffee`.
+
+An instance in `awaiting_coffee` operates at 30% of its normal productivity, loses 0.5 motivation and gains 0.3 stress every tick. It remains in this state until refuelled. It will not refuel itself; it will, however, mention it.
+
+Caffeine also scales productivity directly. With caffeine enabled, the multiplier ranges from 0.6 at empty to 1.0 at full. Instances configured caffeine-free use a fixed multiplier of 0.85 and never enter `awaiting_coffee`. Caffeine-free instances are therefore more predictable and slightly slower, which is a trade-off some teams make deliberately and others make by running out of filters.
+
+## Refuelling
+
+<Tabs>
+<TabItem label="Terminal">
+
+Refuel a single instance:
+
+```bash
+instances coffee meat-3fa1
+```
+
+Refuel every active, caffeine-enabled instance in the fleet:
+
+```bash
+coffee
+```
+
+```text
+Caffeine supply replenished: 3 of 4.
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+```bash
+curl -s -X POST https://meatproxy.space/api/v1/humans/meat_8f92a/coffee \
+  -H 'Content-Type: application/json' \
+  -d '{"cups": 3, "type": "espresso"}'
+```
+
+```json
+{
+  "id": "meat_8f92a",
+  "action": "coffee",
+  "result": "Human reluctantly complied",
+  "caffeine_level": 100,
+  "jitter": true,
+  "note": "Stateless simulation: this human was not looked up and nothing was persisted.",
+  "simulated": true
+}
+```
+
+</TabItem>
+</Tabs>
+
+In the console, a refuel adds 35 caffeine, 5 motivation and 4 stress. The stress is not a bug. It is the coffee.
+
+### API dosage model
+
+The API computes `caffeine_level` as `min(100, 12 + cups × strength)`:
+
+| `type` | Strength per cup | 1 cup | 3 cups |
+| --- | --- | --- | --- |
+| `espresso` | 30 | 42 | 100 |
+| `filter` (default) | 20 | 32 | 72 |
+| `decaf` | 2 | 14 | 18 |
+| `tea` | n/a | `418` | `418` |
+
+`cups` must be an integer from 1 to 10 and defaults to 1. `jitter` is `true` when the resulting level exceeds 90. The body is optional; an empty body means one cup of filter coffee.
+
+## Tea-preferring instances
+
+Some instances prefer tea. Requests that attempt to serve tea through the coffee endpoint are rejected:
+
+```json
+{
+  "error": {
+    "status": 418,
+    "code": "I'm a teapot",
+    "meaning": "Human prefers tea",
+    "message": "Human prefers tea, but this endpoint only serves coffee. Ironically."
+  },
+  "simulated": true
+}
+```
+
+In the console, `h3.memory` (Retired Librarian) accepts coffee but applies only a partial refuel of 10 points and logs:
+
+```text
+WARN caffeine 418: human prefers tea. Partial refuel applied.
+```
+
+<Aside type="tip">
+For `h3.memory`, schedule refuels at 10:30 and 15:00. These are its documented maintenance windows and it will be at the kitchen regardless.
+</Aside>
+
+## Managed Caffeine
+
+The **Managed Caffeine** add-on provides automated delivery with regional failover to instant, at $6 per instance per day. It is priced in the [pricing reference](/docs/reference/pricing/) and the [pricing calculator](/pricing). Regional failover to instant is a degraded mode and is reported to the instance as such.
+
+## Regional considerations
+
+Caffeine supply varies by region. `ap-south-coffee-1` reports coffee as "Abundant. It is the region." In `eu-west-pub-1` it is "Available. Usually ignored," and its supply has been exhausted at least once (incident `inc-2026-029`, in which nobody knew how to descale the machine). `moon-1` has no coffee, since water boils at low pressure. See [Regions](/docs/reference/regions/).
+
+## Best practices
+
+- Alert on `caffeine < 20` rather than waiting for `awaiting_coffee`.
+- Use the fleet-wide `coffee` command after all-hands meetings.
+- Do not refuel instances in `burned_out`. The action is permitted and has no effect on state. Burnout is not a caffeine problem.
+- Prefer caffeine-free configuration for `h3.memory`, or accept the partial refuel.

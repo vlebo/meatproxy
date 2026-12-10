@@ -1,0 +1,92 @@
+---
+title: Workload scheduling
+description: How workloads are assigned to meat instances, how the queue drains, and how to avoid thermal throttling.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+A meat instance processes one workload queue. Unlike most schedulers, MeatProxy does not attempt to hide the queue from the instance. The instance knows exactly how much is on it, and its stress metric reflects that.
+
+## The workload queue
+
+Each instance has a `workload` value from 0 to 100, representing the percentage of its queue capacity in use.
+
+- **Assign workload** adds 30 points (capped at 100), adds 6 stress and removes 2 motivation.
+- Workload is only processed while the instance is `running`.
+- Each tick, a running instance drains `max(1, productivity / 15)` points of workload.
+
+An instance with productivity 60 drains 4 points per tick, so a single assignment of 30 takes about eight ticks, or 40 simulated minutes. Assignments queued on an instance that is in a meeting, at lunch or asleep wait until it returns.
+
+## Stress under load
+
+| Condition while running | Stress change per tick |
+| --- | --- |
+| No workload | -0.5 |
+| Workload between 1 and 80 | +1 |
+| Workload above 80 | +3 |
+
+Work also fills short-term memory by 0.8 per tick. Memory is cleared during sleep; see [Sleep and maintenance](/docs/human-compute/sleep-and-maintenance/).
+
+## Thermal throttling
+
+When workload exceeds 80, the instance is **thermally throttled**: its productivity is multiplied by 0.6 and the log reports:
+
+```text
+WARN workload thermal throttling engaged
+```
+
+Throttling is self-reinforcing. A throttled instance drains the queue more slowly, stays above 80 for longer and accumulates stress at three times the normal rate. At 95 stress the instance burns out. This is the expected behaviour of every system, biological or otherwise, that is given three tasks at once and told they are all priority one.
+
+<Aside type="caution">
+Assigning work to an instance three times in quick succession puts it over 80 and engages throttling. Spread assignments across a [meat cluster](/docs/clusters/meat-clusters/) instead, keeping in mind that clusters introduce [management overhead](/docs/clusters/management-overhead/).
+</Aside>
+
+## Assignment rules
+
+| Instance state | Assign result |
+| --- | --- |
+| `running` | Accepted; instance stays `running` |
+| `procrastinating` | Accepted; instance returns to `running` |
+| `awaiting_coffee` | Accepted into the queue; instance stays `awaiting_coffee` |
+| Any other state | Rejected |
+
+Assigning work is the only operator action that ends procrastination immediately. It does not restore motivation; it reduces it by 2. Whether this is the right trade is a question the platform leaves to the control plane.
+
+## Productivity model
+
+Productivity is recomputed every tick from the base productivity of the instance type:
+
+```text
+productivity = base
+             × state factor
+             × caffeine factor      (0.6 + caffeine/250, or 0.85 if caffeine-free)
+             × motivation factor    (0.4 + motivation/166)
+             × stress factor        (1 - max(0, stress - 70)/60)
+             × hunger factor        (1 - hunger/250)
+             × energy factor        (0.5 + energy/200)
+             × throttle factor      (0.6 if workload > 80, else 1)
+             × 1.3
+```
+
+The result is clamped to 0–100. Stress has no effect until it passes 70, after which each point is expensive. The final 1.3 factor represents the effort an instance makes when it believes someone is watching.
+
+## Scheduling around the day
+
+Workloads are best placed when the instance is fed, caffeinated and outside its meeting block. Each instance type documents its peak productivity window:
+
+| Type | Peak productivity |
+| --- | --- |
+| `h2.standard` | Tuesday, 10:00–11:30 |
+| `h2.caffeine` | 20 minutes after each cup |
+| `h2.creative` | The night before the deadline |
+| `h3.compute` | When nobody schedules anything |
+| `h3.devops` | During production incidents |
+| `h3.memory` | Early morning |
+| `h4.legacy` | When a bank calls |
+| `h5.executive` | Direct compute utilization: minimal |
+
+## Unsupported workloads
+
+Every type lists workloads it does not support. These are enforced by the instance rather than the platform. Submitting frontend CSS to `h3.devops` or "make the logo bigger" to `h2.creative` will be accepted by the scheduler and declined by the human. See [Known issues](/docs/reference/known-issues/): humans may refuse requests that are not in their job description.

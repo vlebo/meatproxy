@@ -1,0 +1,9 @@
+---
+import LabTool from '../../layouts/LabTool.astro';
+import MeetingCost from '../../components/lab/MeetingCost.vue';
+const signedIn = Astro.locals.me.authenticated;
+---
+
+<LabTool slug="meeting-cost">
+  <MeetingCost client:load signedIn={signedIn} />
+</LabTool>

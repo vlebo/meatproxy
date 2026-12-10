@@ -1,0 +1,182 @@
+---
+title: meatctl
+description: Command reference for meatctl, the MeatProxy command-line interface, as implemented in the browser terminal.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+`meatctl` is the MeatProxy command-line interface. In V1 it runs in your browser: open the [terminal](/terminal), or use the terminal panel in the [console](/console). Commands operate on the same local simulation as the console, so instances you provision in one appear in the other.
+
+<Aside type="caution" title="Fictional preview">
+A standalone `meatctl` binary for macOS, Linux and Windows is a fictional preview in V1. It cannot be downloaded or installed, and there is no package for it in any package manager. Everything on this page works in the browser terminal.
+</Aside>
+
+## Usage
+
+```text
+[meatctl] <command> [subcommand] [arguments]
+```
+
+The `meatctl` prefix is optional. `meatctl instances list` and `instances list` are equivalent. Input is limited to 200 characters per command.
+
+```bash
+meatctl version
+```
+
+```text
+meatctl 0.0.1 (browser preview, fictional)
+```
+
+## General commands
+
+| Command | Description |
+| --- | --- |
+| `help`, `?` | Show the command list |
+| `clear`, `cls` | Clear the screen |
+| `version`, `--version` | Print version |
+| `whoami` | Print identity |
+| `status` | Fleet overview |
+| `regions` | List all regions and their status |
+| `billing` | Simulated spend |
+| `fortune` | Print a corporate excuse |
+| `exit`, `quit`, `logout` | Attempt to leave |
+
+```bash
+whoami
+```
+
+```text
+meat-operator (role: control-plane, clearance: snacks)
+```
+
+### status
+
+```text
+Instances:          4 (2 running, 1 sleeping, 1 in meetings)
+Avg productivity:   41%
+Avg caffeine:       52%
+Cluster morale:     63%
+Active incidents:   1
+Est. monthly spend: $36,286.32 (fictional)
+```
+
+`Active incidents` counts instances that are burned out or awaiting coffee. `Cluster morale` is the average `mood` across active instances.
+
+## Instances
+
+`instances` may also be written `instance` or `humans`.
+
+| Command | Description |
+| --- | --- |
+| `instances list` (or `ls`, or no subcommand) | List active instances |
+| `instances describe <id>` | Show details and metrics |
+| `instances provision <type> [--region <id>]` | Provision an instance. Alias: `create` |
+| `instances coffee <id>` | Refuel an instance |
+| `instances sleep <id>` | Start scheduled maintenance |
+| `instances wake <id>` | End scheduled maintenance |
+| `instances decommission <id>` | Decommission an instance |
+
+### provision
+
+```bash
+instances provision h3.devops --region eu-west-pub-1
+```
+
+```text
+Provisioning human...
+Human provisioned successfully: meat-3fa1
+WARNING: Human has requested remote work.
+```
+
+The default region is `eu-west-pub-1`. Without a type, the command prints usage and the list of valid types. Instances provisioned from the terminal use default configuration: caffeine and meetings enabled, motivation `undefined`. For other settings, provision from the console.
+
+The fictional standalone CLI documents additional flags, for example `--coffee enabled`. The browser terminal ignores flags other than `--region`.
+
+### describe
+
+```bash
+instances describe meat-3fa1
+```
+
+```text
+ID:            meat-3fa1
+Name:          devops-engineer
+Type:          h3.devops (DevOps Engineer)
+Region:        eu-west-pub-1
+Status:        Running
+Motivation:    undefined
+Productivity:  74%
+Caffeine:      58%
+Stress:        21%
+Hunger:        12%
+Mood:          71%
+Workload:      0%
+Rate:          $149.99/h
+Tags:          -
+```
+
+An unknown id prints `error: instance <id> not found (404: human went for coffee)`.
+
+### Lifecycle commands
+
+`coffee`, `sleep`, `wake` and `decommission` apply the corresponding [lifecycle action](/docs/human-compute/instance-lifecycle/). Invalid transitions print an error, for example:
+
+```text
+error: Cannot wake an instance that is running.
+```
+
+For actions not available in the terminal (feed, assign, meeting, reboot, holiday, recall, clone), use the console.
+
+## Fleet-wide coffee
+
+```bash
+coffee
+```
+
+```text
+Caffeine supply replenished: 3 of 4.
+```
+
+Refuels every active, caffeine-enabled instance that can take coffee right now (not asleep, at lunch or on leave), and says how many did.
+
+## Clusters
+
+```bash
+clusters list
+```
+
+Lists clusters with their region and `active/desired` replicas. Clusters are created and managed in the console's Clusters tab. Other `clusters` subcommands print an error saying so.
+
+## Billing
+
+```bash
+billing
+```
+
+```text
+Accrued (simulated): $12.50
+Monthly estimate:    $25,198.32
+
+No money has changed hands. Unlike most cloud providers, we consider this a feature.
+```
+
+Accrued cost is the hourly rate (price × regional multiplier) times simulated uptime, including instances since removed from the list. The monthly estimate assumes 8 hours a day for 21 days for all active instances.
+
+## Other commands
+
+The terminal recognises a number of commands that operators type out of habit. Their behaviour is documented here so that nobody files a ticket.
+
+| Input | Output |
+| --- | --- |
+| `kubectl ...` | `error: humanity is not a Kubernetes resource (yet).` |
+| `terraform destroy` | `Error: HR policy prevents this operation.` |
+| `terraform ...` | Explains that the Terraform provider is a fictional preview |
+| `sudo ...` | `Permission denied. Please contact your manager.` |
+| `rm -rf ...` | `Permission denied. Humans cannot be deleted. Only decommissioned, politely.` |
+| `vim`, `vi`, `nvim` | `You have entered a permanent maintenance window.` |
+| `ping` | Reports a round-trip time of 3.2 hours |
+| `ls`, `cat` | A small, unhelpful file system |
+
+Unknown commands print `command not found: <cmd>. Try 'help'.`

@@ -1,0 +1,86 @@
+---
+title: Monitoring
+description: The metrics every meat instance reports, how they evolve over time, and recommended alert thresholds.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every meat instance reports ten metrics, each normalised to the range 0–100 and updated once per tick (five simulated minutes). The [console](/console) charts them per instance and aggregates them per fleet. The terminal's `status` and `instances describe` commands print them as text.
+
+## Metric reference
+
+| Metric | Direction | Updated by |
+| --- | --- | --- |
+| `brain` | Higher is busier | Workload. `15 + workload × 0.6`, +5 in meetings, 0 when asleep or inactive |
+| `memory` | Higher is fuller | +0.8 per tick while working, -5 per tick while asleep |
+| `caffeine` | Higher is better | -2 per tick while awake; +35 per refuel |
+| `motivation` | Higher is better | Falls with meetings, assignments, waiting for coffee; recovers on leave and while procrastinating |
+| `productivity` | Higher is better | Derived each tick; see below |
+| `stress` | Lower is better | Rises with workload, meetings and recalls; falls with sleep, leave and idle time |
+| `hunger` | Lower is better | +1.5 per tick awake, +0.5 asleep; falls at lunch |
+| `meetingLoad` | Lower is better | 100 in a meeting, otherwise 15 × meetings attended today |
+| `energy` | Higher is better | -1.5 per tick running; +6 per tick asleep |
+| `mood` | Higher is better | Derived each tick; see below |
+
+### Derived metrics
+
+`productivity` is the instance type's base productivity, multiplied by factors for state, caffeine, motivation, stress, hunger, energy and thermal throttling. The full formula is in [Workload scheduling](/docs/human-compute/workload-scheduling/).
+
+`mood` is computed as:
+
+```text
+mood = 70 - 0.5 × stress - 0.3 × hunger + 0.3 × motivation + 0.2 × (energy - 50)
+```
+
+clamped to 0–100. Mood is not an input to any other metric. It is reported so that someone can say they looked at it.
+
+## Fleet metrics
+
+The `status` command and the console overview aggregate active instances:
+
+| Fleet metric | Definition |
+| --- | --- |
+| Instances | Count of active instances, broken down by running, sleeping and in meetings |
+| Avg productivity | Mean `productivity` |
+| Avg caffeine | Mean `caffeine` |
+| Cluster morale | Mean `mood` |
+| Active incidents | Instances that are `burned_out` or `awaiting_coffee` |
+| Est. monthly spend | Hourly rate × 8 hours × 21 days, summed |
+
+## Recommended alerts
+
+| Condition | Severity | Why |
+| --- | --- | --- |
+| `caffeine < 20` | Warning | At 10 the instance blocks in `awaiting_coffee` |
+| `stress >= 80` | Warning | Productivity is already falling, since stress above 70 reduces output |
+| `stress >= 90` | Critical | Burnout at 95; resignation risk while burned out at 90 or above |
+| `workload > 80` | Warning | Thermal throttling engaged; productivity × 0.6 |
+| `hunger > 70` | Warning | Hunger reduces productivity linearly; schedule lunch |
+| `energy < 30` | Warning | Schedule maintenance. Waking below 40 makes the instance grumpy |
+| `motivation < 30` | Info | Procrastination likely, 25% chance per tick |
+| State `burned_out` | Critical | Remove from rotation; send on leave |
+| `meetingLoad >= 60` | Info | Four or more meetings today |
+
+<Aside type="tip">
+Stress is the leading indicator for nearly every failure mode on the platform. If you alert on one metric, alert on stress.
+</Aside>
+
+## Dashboards
+
+A useful instance dashboard has three panels:
+
+1. **Fuel**: caffeine, hunger and energy. These are the inputs you control directly.
+2. **Load**: workload, brain and meeting load. These are the inputs the control plane controls.
+3. **Health**: stress, motivation and mood. These are the outputs nobody controls.
+
+## Observability caveats
+
+- **Self-reported metrics.** Biological metrics are reported by the instance. In real deployments, `stress` is under-reported in `ap-northeast-office-1`, where thermal throttling is documented as under-reported, and `productivity` is over-reported in `home-office-1`, where instances may appear to be working while on mute.
+- **Observer effect.** Instances that know they are being monitored change behaviour. The productivity formula includes a constant factor of 1.3 for this reason.
+- **Goodhart's law.** When a metric becomes a target, instances optimise the metric. Do not set targets for `brain`. Instances will learn to look busy, a category in which humans already outperform every competitor on [MeatBench](/benchmarks).
+
+## Platform status
+
+Platform-level service health, including the Caffeine Distribution Network and Monday Initialization, is published on the [status page](/status) and from `GET /api/v1/status`.

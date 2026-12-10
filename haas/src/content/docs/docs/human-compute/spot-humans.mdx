@@ -1,0 +1,81 @@
+---
+title: Spot Humans
+description: Discounted, interruptible meat capacity, including the Spot pricing model and the h1.nano Intern instance.
+sidebar:
+  order: 7
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Spot Humans are spare biological capacity offered at a steep discount. The trade-off is interruption: a spot instance may leave without notice when a better opportunity becomes available. On other platforms, the provider reclaims spot capacity. On MeatProxy, the capacity reclaims itself.
+
+## Spot pricing
+
+The **Spot Meat** pricing model applies a multiplier of **0.25** to the hourly price of any instance type, making it up to 75% cheaper than on-demand.
+
+| Type | On-demand | Spot |
+| --- | --- | --- |
+| `h1.micro` | $9.99 | $2.50 |
+| `h2.standard` | $24.99 | $6.25 |
+| `h3.compute` | $99.99 | $25.00 |
+| `h3.devops` | $149.99 | $37.50 |
+| `h5.consultant` | $1,499.99 | $375.00 |
+
+Prices are per hour, before the regional multiplier, rounded to the cent. See [Pricing](/docs/reference/pricing/) for the full calculation.
+
+## The Spot Humans family
+
+The Spot Humans family contains one instance type, `h1.nano` (Intern).
+
+| Property | Value |
+| --- | --- |
+| Hourly price | $0.00 |
+| Base productivity | 38 |
+| Memory rating | 55 |
+| Context retention | Session-scoped |
+| Hallucination rate | 41% |
+| Typical uptime | 10–12 weeks |
+| Operating system | StudentOS 0.9 (beta) |
+| Regions | `eu-west-pub-1`, `us-west-garage-1`, `home-office-1`, `ap-south-coffee-1` |
+| Availability | Limited |
+
+Recommended workloads are data entry, research, coffee runs, and rewriting the onboarding guide. Production access and anything containing the word "compliance" are unsupported.
+
+<Aside type="caution">
+`h1.nano` instances are terminated at the end of the season unless converted to `h1.micro`. They may also return to university without notice. Do not place an intern on the critical path of anything that ships after September.
+</Aside>
+
+Applying the Spot pricing model to `h1.nano` yields a price of $0.00. Discounts on free things are a reliable source of procurement satisfaction.
+
+## Interruption behaviour
+
+Spot interruption is not signalled in advance. Typical triggers include:
+
+- A competing offer with a higher hourly rate.
+- The end of a university term.
+- A recruiter message that arrived at exactly the right moment in the instance's week.
+- An unscheduled discovery that the instance's skills are worth more elsewhere.
+
+In the console simulation, interruption is modelled the same way as any unexpected termination: an instance whose stress stays high after burnout may move to `resigned`. Spot instances are not more fragile than on-demand ones. They are merely more honest about it.
+
+## Designing for interruption
+
+Spot capacity is suitable for workloads that are:
+
+- **Stateless.** Work that does not depend on remembering last week.
+- **Idempotent.** Data entry that can be safely redone by someone else.
+- **Checkpointed.** Tasks that leave a written trail in a shared document, rather than in somebody's head.
+
+Spot capacity is unsuitable for:
+
+- On-call rotations.
+- Anything involving `h4.legacy` knowledge transfer.
+- Roles where the handover document is the deliverable.
+
+### Use clusters to absorb interruptions
+
+Place spot instances in a [meat cluster](/docs/clusters/meat-clusters/) with a desired replica count. When an instance resigns or is decommissioned, the cluster reconciler provisions a replacement within two ticks. The replacement starts from scratch, with no context and fresh enthusiasm.
+
+## Converting spot to on-demand
+
+There is no conversion API. The supported procedure for converting an intern to a junior human is to provision an `h1.micro` with the same name and tags and decommission the `h1.nano`. In practice this is called a job offer, and the conversion success rate depends primarily on whether the offer is better than the next one.

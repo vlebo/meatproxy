@@ -1,0 +1,108 @@
+---
+import { ACCENTS } from '../../data/site';
+import Settings from '../../layouts/Settings.astro';
+const me = Astro.locals.me as Extract<App.Locals['me'], { authenticated: true }>;
+// Keep in sync with the [data-accent] rules in styles/global.css.
+---
+
+<Settings title="Appearance">
+  <form method="post" data-api="/me/preferences" data-method="PATCH" data-success="Saved." class="panel">
+    <div class="body">
+      <fieldset>
+        <legend>Shift</legend>
+        {[
+          ['system', 'System preference'],
+          ['day', 'Day Shift'],
+          ['night', 'Night Shift'],
+        ].map(([v, l]) => (
+          <label class="check">
+            <input type="radio" name="theme" value={v} checked={me.theme === v} /> {l}
+          </label>
+        ))}
+      </fieldset>
+      <p class="form-error" data-error></p>
+      <p class="form-ok" data-ok></p>
+      <button class="btn primary" type="submit">
+        Save
+      </button>
+    </div>
+  </form>
+  <div class="panel">
+    <div class="bar">
+      <span>Accent colour</span>
+    </div>
+    <div class="body">
+      <p class="small">The highlight colour for buttons, tags and reactions. Stored in this browser only; applies instantly.</p>
+      <fieldset class="row accents">
+        <legend class="sr-only">Accent colour</legend>
+        {ACCENTS.map(([v, l, c]) => (
+          <label class="check swatch">
+            <input type="radio" name="accent" value={v} /> <span class="chip" style={`background:${c}`}></span> {l}
+          </label>
+        ))}
+      </fieldset>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="bar">
+      <span>CRT Mode</span>
+    </div>
+    <div class="body">
+      <p class="small">
+        Scanlines and phosphor green, stored in this browser only. Animations respect your reduced-motion setting. (There may be a
+        faster way to toggle it. Old games knew.)
+      </p>
+      <button type="button" class="btn" id="crt">
+        Toggle CRT Mode
+      </button>
+    </div>
+  </div>
+</Settings>
+<script>
+  // mp:done fires only after the server saved it: a failed save must not switch the theme anyway.
+  document.querySelector('form')?.addEventListener('mp:done', () => {
+    const v = (document.querySelector('input[name=theme]:checked') as HTMLInputElement | null)?.value;
+    // No page refresh after saving (it would unbind the accent radios below), so apply the shift here.
+    if (v) {
+      document.documentElement.dataset.theme = v;
+      try {
+        localStorage.setItem('mp-theme', v);
+      } catch {}
+    }
+  });
+  const current = document.documentElement.dataset.accent || 'coral';
+  document.querySelectorAll<HTMLInputElement>('input[name=accent]').forEach((i) => {
+    i.checked = i.value === current;
+    i.addEventListener('change', () => {
+      if (i.value === 'coral') delete document.documentElement.dataset.accent;
+      else document.documentElement.dataset.accent = i.value;
+      try {
+        localStorage.setItem('mp-accent', i.value);
+      } catch {} // storage blocked: lasts this page
+    });
+  });
+  document.getElementById('crt')?.addEventListener('click', () => {
+    const r = document.documentElement,
+      on = r.dataset.crt !== 'on';
+    if (on) r.dataset.crt = 'on';
+    else delete r.dataset.crt;
+    try {
+      localStorage.setItem('mp-crt', on ? 'on' : 'off');
+    } catch {}
+  });
+</script>
+<style>
+  .accents {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    gap: 0.4rem 1.2rem;
+  }
+  .chip {
+    display: inline-block;
+    width: 1.1rem;
+    height: 1.1rem;
+    border: 1px solid var(--border);
+    vertical-align: middle;
+  }
+</style>

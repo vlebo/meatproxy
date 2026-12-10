@@ -1,0 +1,110 @@
+---
+title: Provisioning
+description: How to provision meat instances from the console, the terminal and the REST API, including parameters, validation and failure modes.
+sidebar:
+  order: 2
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Provisioning is the process of bringing a new meat instance into service. Outside MeatProxy this is called hiring, and it usually takes several months and a panel interview. On MeatProxy it takes two ticks.
+
+## Provisioning surfaces
+
+| Surface | Persistence | Supported parameters |
+| --- | --- | --- |
+| [Console](/console) | Browser `localStorage` | Type, region, name, replicas, caffeine, meetings, remote work, motivation, tags |
+| [Terminal](/terminal) | Same local simulation as the console | Type, `--region` |
+| REST API, `POST /api/v1/humans` | None (stateless) | Type, region, name, caffeine, meetings, remote work, motivation |
+
+## Provision from the terminal
+
+```bash
+instances provision h2.standard --region eu-central-office-1
+```
+
+If `--region` is omitted, the terminal uses `eu-west-pub-1`. `instances create` is an alias for `instances provision`. Running the command without a type prints the list of valid types.
+
+## Provision from the API
+
+<Tabs>
+<TabItem label="curl">
+
+```bash
+curl -s https://meatproxy.space/api/v1/humans \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "instance_type": "h2.standard",
+    "region": "eu-central-office-1",
+    "name": "ops-1",
+    "caffeine_enabled": true,
+    "meetings_enabled": false,
+    "remote_work": false,
+    "motivation_source": "mortgage"
+  }'
+```
+
+</TabItem>
+<TabItem label="Request body">
+
+| Field | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `instance_type` | string | (required) | One of the 12 type ids, max 40 characters |
+| `region` | string | `eu-west-pub-1` | A region id, max 40 characters |
+| `name` | string | `null` | 1–60 characters after trimming |
+| `caffeine_enabled` | boolean | `true` | |
+| `meetings_enabled` | boolean | `true` | |
+| `remote_work` | boolean | `false` | |
+| `motivation_source` | string | `undefined` | `financial`, `fear`, `passion`, `coffee`, `mortgage`, `spite`, `undefined` |
+
+Unknown fields are rejected. The schema is strict, which is more than can be said for most job descriptions.
+
+</TabItem>
+</Tabs>
+
+A successful request returns `201 Created`. The response describes a fictional human with `"persisted": false`. The `status` is one of `procrastinating`, `provisioning`, `awaiting_coffee` or `running`, and `availability` is one of `now`, `after_coffee`, `after_lunch`, `after_this_meeting` or `monday`. `estimated_ready_at` is always `maybe_tomorrow`.
+
+## Validation and failures
+
+| Condition | Status | Example message |
+| --- | --- | --- |
+| Body is not `application/json` | `415` | Content-Type must be application/json. |
+| Body larger than 16 KiB | `413` | Request body exceeds 16384 bytes. |
+| Body is not valid JSON | `400` | Request body is not valid JSON. |
+| Missing or invalid field, or unknown field | `400` | Request body failed validation. (with `details`) |
+| Unknown instance type | `404` | Unknown instance type "h9.wizard". |
+| Unknown region | `404` | Unknown region "atlantis-1". |
+| Region is planned (`moon-1`) | `403` | Moon is planned. No breathable atmosphere. Provisioning unavailable. Lunch delivery not supported. |
+
+In the console and terminal, the same type and region checks apply, and an additional service limit is enforced: a maximum of 100 active instances. Requests that would exceed it fail with `Service limit reached: 100 instances. Even we have limits.` See [Service limits](/docs/reference/service-limits/).
+
+<Aside type="caution" title="moon-1">
+`moon-1` appears in the region list for planning purposes only. Every provisioning request in it is refused with `403 Forbidden`, which in human terms means it is not in the instance's job description.
+</Aside>
+
+## Replicas
+
+The console can provision up to 10 replicas of the same configuration in a single request. Replicas share a base name with a numeric suffix (`ops-1`, `ops-2`, ...). Each replica receives independently randomised starting metrics, because no two humans are identical, even when you hire them on the same day.
+
+## Cloning
+
+The console can clone an existing instance. Cloning copies the type, region, caffeine, meetings, remote and motivation configuration and tags, and appends `-clone` to the name. It does not copy metrics, workload or institutional knowledge. The log records:
+
+```text
+INFO lifecycle configuration cloned from meat-3fa1. Personality not included.
+```
+
+## Provisioning timeline
+
+1. The instance is created in state `provisioning` with a timer of two ticks.
+2. If remote work is enabled, a `WARN hr` event is logged: `human has requested remote work`.
+3. After two ticks, the instance logs `initialized` and enters `running`.
+
+Real-world provisioning also includes background checks, laptop shipping and three weeks of finding the right Slack channels. These steps are not simulated.
+
+## Best practices
+
+- Provision into the region where the work happens. Cross-region collaboration is supported but subject to [regional connectivity](/docs/networking/regional-connectivity/) latency.
+- Enable caffeine unless the type prefers tea.
+- Set `meetings_enabled` to `false` for instances doing deep work. This is the free equivalent of the Meeting Protection add-on, and it works considerably better than asking nicely.
+- Tag instances by project. Tags are the only metadata that survive a reorg.

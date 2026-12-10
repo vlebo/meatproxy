@@ -1,0 +1,182 @@
+---
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Empty from '../../components/ui/Empty.astro';
+import MeatspaceNav from '../../components/community/MeatspaceNav.astro';
+import ThreadTable from '../../components/community/ThreadTable.astro';
+import { apiMaybe } from '../../lib/api';
+import type { Channel, Daily, DailyStats, Page, Quote, ThreadSummary, WallPost } from '../../lib/types';
+import { ago } from '../../lib/format';
+const me = Astro.locals.me;
+const [channels, threads, wall, daily, stats, quote] = await Promise.all([
+  apiMaybe<Channel[]>(Astro, '/channels?unread_counts=true'),
+  apiMaybe<Page<ThreadSummary>>(Astro, '/threads?per_page=8'),
+  apiMaybe<Page<WallPost>>(Astro, '/wall?per_page=3'),
+  apiMaybe<Daily>(Astro, '/daily?per_page=1'),
+  apiMaybe<DailyStats>(Astro, '/daily/statistics'),
+  apiMaybe<Quote>(Astro, '/quotes/random'),
+]);
+const checkins = stats ? Object.values(stats.statistics).reduce((a, b) => a + b, 0) : 0;
+---
+
+<Base
+  title="Meatspace"
+  description="The community discussion board. Talk to other malfunctioning biological nodes."
+  section="meatspace"
+>
+  <div class="grid-3">
+    <MeatspaceNav />
+    <div class="stack">
+      <header>
+        <p class="label">MEATSPACE_ // THE CLUBHOUSE</p>
+        <h1>{me.authenticated ? 'Welcome back, meat.' : 'Meatspace.'}</h1>
+        <p class="muted">
+          {me.authenticated
+            ? 'You have successfully avoided extinction.'
+            : 'Talk to other malfunctioning biological nodes. Reading is open to everyone; joining lets you transmit.'}
+        </p>
+      </header>
+      <Panel
+        title="Active discussions"
+        right={me.authenticated ? '<a href="/meatspace/new">+ New thread</a>' : '<a href="/join">Join to post</a>'}
+      >
+        {threads?.items?.length ? (
+          <ThreadTable threads={threads.items} />
+        ) : (
+          <Empty title="No discussions yet.">A rare moment of human silence.</Empty>
+        )}
+      </Panel>
+      <Panel
+        title="Channels"
+        right={
+          channels?.some((c) => (c.unread_threads ?? 0) > 0)
+            ? '<button type="button" class="btn small ghost" data-call="POST /channels/read">Mark all read</button>'
+            : undefined
+        }
+      >
+        {channels ? (
+          <table class="chan">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Threads</th>
+                <th class="hide-sm">Latest</th>
+              </tr>
+            </thead>
+            <tbody>
+              {channels.map((c) => (
+                <tr>
+                  <td>
+                    <a href={`/meatspace/channel/${c.slug}`} class:list={['mono', { read: c.unread_threads === 0 }]}>
+                      <strong>{c.name}</strong>
+                    </a>
+                    {(c.unread_threads ?? 0) > 0 && <span class="tag lime">{c.unread_threads} new</span>}
+                    <br />
+                    <span class="small muted">{c.description}</span>
+                  </td>
+                  <td class="mono">{c.thread_count}</td>
+                  <td class="small hide-sm">
+                    {c.latest ? (
+                      <>
+                        <a href={`/meatspace/thread/${c.latest.slug}${me.authenticated ? '?unread=1' : ''}`}>{c.latest.title}</a>
+                        <br />
+                        <span class="mono muted">{ago(c.latest.last_activity_at)}</span>
+                      </>
+                    ) : (
+                      <span class="muted">Absence of meat.</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p class="muted">The channel list is temporarily unavailable.</p>
+        )}
+      </Panel>
+    </div>
+    <aside class="stack">
+      <Panel title="Daily question" tone="accent">
+        {daily?.question ? (
+          <p>
+            <strong>{daily.question.text}</strong>
+          </p>
+        ) : (
+          <p class="muted">No question today.</p>
+        )}
+        <a class="btn small" href="/daily">
+          Answer →
+        </a>
+      </Panel>
+      <Panel title="Biological network status" tone="dark">
+        {checkins === 0 ? (
+          <p class="mono small">No check-ins today. Diagnostics inconclusive.</p>
+        ) : (
+          <ul class="mono small st">
+            {Object.entries(stats!.statistics)
+              .filter(([, n]) => n > 0)
+              .map(([k, n]) => (
+                <li>
+                  <span>{k.replace(/-/g, ' ')}</span>
+                  <span>{n}</span>
+                </li>
+              ))}
+          </ul>
+        )}
+        <a class="btn small" href="/daily">
+          Report status →
+        </a>
+      </Panel>
+      <Panel title="Random quote">
+        {quote ? (
+          <>
+            <pre
+              class="mono small"
+              style="white-space:pre-wrap;margin:0 0 .5rem"
+            >{quote.body.length > 280 ? `${quote.body.slice(0, 280)}…` : quote.body}</pre>
+            <a class="small" href={`/meatspace/quotes/${quote.number}`}>
+              MEATQUOTE #{quote.number} →
+            </a>
+          </>
+        ) : (
+          <p class="small muted">
+            No quotes yet. <a href="/meatspace/quotes">Submit the first one</a>.
+          </p>
+        )}
+      </Panel>
+      <Panel title="From the Wall">
+        {wall?.items?.length ? (
+          wall.items.map((w) => (
+            <p class="small">
+              <a href={`/wall/${w.number}`} class="mono">
+                {w.author?.username ?? 'Former Human'}:
+              </a>{' '}
+              {w.body.slice(0, 140)}
+            </p>
+          ))
+        ) : (
+          <p class="small muted">No transmissions detected. Humanity appears to be outside.</p>
+        )}
+      </Panel>
+    </aside>
+  </div>
+</Base>
+<style>
+  .read strong {
+    font-weight: 400;
+  }
+  .st {
+    list-style: none;
+    padding: 0;
+  }
+  .st li {
+    display: flex;
+    justify-content: space-between;
+    text-transform: capitalize;
+  }
+  @media (max-width: 640px) {
+    .hide-sm {
+      display: none;
+    }
+  }
+</style>

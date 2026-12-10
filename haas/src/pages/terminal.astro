@@ -1,0 +1,23 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+import Terminal from '~/components/terminal/Terminal.vue';
+---
+
+<PageLayout
+  title="Terminal"
+  description="A browser-based meatctl terminal for the MeatProxy simulation. Safe, local and entirely fictional."
+  eyebrow="DEVELOPER TOOLS // MEATCTL"
+  heading="meatctl, in your browser."
+  lede="Operates on the same local simulation as the Console. Nothing is executed on any server. Type 'help' to begin, or 'exit' to learn something about enterprise software."
+>
+  <section class="wrap py-12">
+    <Terminal client:only="vue" height="28rem">
+      <div slot="fallback" class="term border-2 border-line p-4" style="height:31rem" role="status">
+        Human is thinking...
+      </div>
+    </Terminal>
+    <p class="mt-4 font-mono text-xs text-ink-2">
+      Tip: arrow keys browse history. Ctrl+L clears. The standalone MeatCTL binary is a fictional preview and is not published.
+    </p>
+  </section>
+</PageLayout>

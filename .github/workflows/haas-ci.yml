@@ -1,0 +1,69 @@
+name: haas-ci
+
+on:
+  workflow_dispatch: # manual run: gh workflow run haas-ci.yml
+  push:
+    branches: [main]
+    paths: ['haas/**', '.github/workflows/haas-ci.yml', '.github/trivyignore']
+  pull_request:
+    paths: ['haas/**', '.github/workflows/haas-ci.yml', '.github/trivyignore']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: haas-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: haas
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: haas/.nvmrc
+          cache: npm
+          cache-dependency-path: haas/package-lock.json
+      - run: npm ci
+      - name: Audit shipped dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Formatting
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Type and Astro checks
+        run: npm run check
+      - name: Unit tests
+        run: npm test
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Build and end-to-end tests (standalone at /)
+        run: npm run build && npx playwright test
+      - name: Build and end-to-end tests (under /haas, as in production)
+        env:
+          BASE_PATH: /haas
+        run: npm run build && npx playwright test
+      - name: Build the production image
+        run: docker build -t meatproxy-haas:ci .
+      - name: Start the production image (a broken start command, init path or port fails here, not on deploy)
+        run: |
+          docker run -d --name haas -p 4399:4321 meatproxy-haas:ci
+          for _ in $(seq 1 30); do curl -fs localhost:4399/api/v1/health >/dev/null && exit 0; sleep 2; done
+          docker logs haas; exit 1
+      - name: Scan meatproxy-haas:ci (high/critical with a fix available fail the build)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with: { version: v0.77.0, scan-type: image, image-ref: 'meatproxy-haas:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', trivyignores: .github/trivyignore }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: haas-playwright-report
+          path: |
+            haas/playwright-report/
+            haas/test-results/
+          retention-days: 7

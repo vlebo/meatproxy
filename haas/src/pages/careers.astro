@@ -1,0 +1,79 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+import SectionHead from '~/components/marketing/SectionHead.astro';
+import CareerQuiz from '~/components/marketing/CareerQuiz.vue';
+import { benefits, vacancies } from '~/data/careers';
+---
+
+<PageLayout
+  title="Careers"
+  description="Don't work for us. Become infrastructure. Fictional vacancies at MeatProxy, from Site Reliability Human to Chief Meat Officer."
+  eyebrow="COMPANY // CAREERS"
+  heading="Don't work for us. Become infrastructure."
+  lede="Join the world's oldest computing platform and help us redefine what it means to be a resource."
+>
+  <div slot="hero" class="mt-8">
+    <CareerQuiz client:visible />
+  </div>
+
+  <section class="wrap py-16">
+    <SectionHead num="01" label="Open positions" title={`${vacancies.length} fictional vacancies.`}>
+      <p class="mt-3 font-mono text-xs text-ink-2">None of these jobs exist. We do not collect CVs or personal information.</p>
+    </SectionHead>
+    <ul class="space-y-4">
+      {vacancies.map((v) => (
+        <li>
+          <details class="panel group">
+            <summary class="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-1 p-5 hover:bg-bg-2">
+              <h3 class="flex-1 text-xl">{v.title}</h3>
+              <span class="font-mono text-xs">{v.region}</span>
+              <span class="font-mono text-xs text-ink-2">{v.compensation}</span>
+              <span class="font-mono text-xs group-open:rotate-90" aria-hidden="true">
+                ▸
+              </span>
+            </summary>
+            <div class="grid gap-6 border-t-2 border-line p-5 md:grid-cols-3">
+              <div>
+                <h4 class="label">Responsibilities</h4>
+                <ul class="mt-2 list-[square] space-y-1 pl-5 text-sm">
+                  {v.responsibilities.map((x) => (
+                    <li>{x}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 class="label">Requirements</h4>
+                <ul class="mt-2 list-[square] space-y-1 pl-5 text-sm">
+                  {v.requirements.map((x) => (
+                    <li>{x}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h4 class="label">Known limitations</h4>
+                <ul class="mt-2 list-[square] space-y-1 pl-5 text-sm">
+                  {v.limitations.map((x) => (
+                    <li>{x}</li>
+                  ))}
+                </ul>
+                <h4 class="label mt-4">Benefits</h4>
+                <p class="mt-1 text-sm">See below. Same for everyone, like oxygen.</p>
+              </div>
+            </div>
+          </details>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="border-y-2 border-line bg-surface">
+    <div class="wrap py-16">
+      <SectionHead num="02" label="Benefits" title="Compensation and benefits." />
+      <ul class="grid gap-px border-2 border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+        {benefits.map((b) => (
+          <li class="bg-surface p-5 font-semibold">{b}</li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</PageLayout>

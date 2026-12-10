@@ -1,0 +1,50 @@
+---
+import { url } from '~/lib/url';
+import Logo from '~/components/ui/Logo.astro';
+import { footer, site } from '~/data/site';
+
+const columns = footer.map((col) =>
+  col.title === 'Developers' && site.github ? { ...col, links: [...col.links, { label: 'GitHub', href: site.github }] } : col,
+);
+---
+
+<footer class="mt-24 border-t-2 border-line bg-surface">
+  <div class="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+    <div>
+      <Logo subtitle />
+      <p class="mt-5 max-w-xs text-sm text-ink-2">Powered by carbohydrates. Hosted on machines. The irony is not lost on us.</p>
+      <div class="mt-5 inline-flex items-center gap-2 border-2 border-line px-2 py-1 font-mono text-xs">
+        <span class="dot bg-warn"></span> Some humans operational ·{' '}
+        <a href={url('/status')} class="underline">
+          Status
+        </a>
+      </div>
+    </div>
+    {columns.map((col) => (
+      <div>
+        <h2 class="label mb-4">{col.title}</h2>
+        <ul class="space-y-2 text-sm">
+          {col.links.map((l) => (
+            <li>
+              <a href={l.href} class="hover:underline">
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+  <div class="border-t-2 border-line">
+    <div class="wrap flex flex-col gap-3 py-5 font-mono text-xs text-ink-2 md:flex-row md:items-center md:justify-between">
+      <p>© 300,000 BC–present MeatProxy Corporation. All rights reluctantly reserved.</p>
+      <p class="border border-line px-2 py-1">
+        SATIRE: MeatProxy is fictional. No humans are provisioned, nothing is sold, and no payment is ever taken.
+        <a href={url('/legal/terms')} class="underline">
+          Details
+        </a>
+        .
+      </p>
+    </div>
+  </div>
+</footer>

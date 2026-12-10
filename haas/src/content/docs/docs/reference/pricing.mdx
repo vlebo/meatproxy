@@ -1,0 +1,118 @@
+---
+title: Pricing
+description: Hourly instance prices, pricing models, regional multipliers, add-ons, plans and how simulated costs are calculated.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="note">
+All prices are fictional and in USD. No money changes hands. The interactive [pricing calculator](/pricing) and `GET /api/v1/pricing` use the same data as this page.
+</Aside>
+
+## How prices are calculated
+
+```text
+hourly rate = instance hourly price × region multiplier × pricing model multiplier
+```
+
+Add-ons are charged per instance per day or per month. Rates are not rounded until the final total. Plans add a monthly platform fee. Compute is billed separately from plan fees.
+
+The console's **monthly estimate** assumes 8 hours a day for 21 working days (168 hours) for each active instance. **Accrued cost** is the hourly rate multiplied by simulated uptime, at five minutes per tick. The console and terminal use on-demand pricing.
+
+## Instance prices
+
+| Type | Name | On-demand per hour | Monthly estimate (168 h, multiplier 1.0) |
+| --- | --- | --- | --- |
+| `h1.nano` | Intern | $0.00 | $0.00 |
+| `h1.micro` | Junior Human | $9.99 | $1,678.32 |
+| `h2.standard` | General Purpose Adult | $24.99 | $4,198.32 |
+| `h2.caffeine` | Caffeine Optimized Human | $34.99 | $5,878.32 |
+| `h2.creative` | Creative Professional | $49.99 | $8,398.32 |
+| `h3.memory` | Retired Librarian | $79.99 | $13,438.32 |
+| `h3.compute` | Senior Engineer | $99.99 | $16,798.32 |
+| `h3.devops` | DevOps Engineer | $149.99 | $25,198.32 |
+| `h4.architect` | Enterprise Architect | $399.99 | $67,198.32 |
+| `h4.legacy` | COBOL Developer | $499.99 | $83,998.32 |
+| `h5.executive` | Executive | $999.99 | $167,998.32 |
+| `h5.consultant` | Management Consultant | $1,499.99 | $251,998.32 |
+
+## Pricing models
+
+| Model | Id | Multiplier | Description |
+| --- | --- | --- | --- |
+| On-demand Meat | `on-demand` | 1.0 | Pay only for the hours during which your human claims to be working. |
+| Reserved Meat (1 year) | `reserved-1y` | 0.75 | Commit to one year of biological infrastructure. Humans may disagree with the commitment. |
+| Reserved Meat (3 years) | `reserved-3y` | 0.55 | Three-year commitment. Includes a cake on the anniversary. The cake is a cost centre. |
+| Spot Meat | `spot` | 0.25 | Up to 75% cheaper. Instances may disappear without notice when a better opportunity becomes available. |
+| Dedicated Bare Meat | `dedicated` | 1.5 | A dedicated human with no other workloads, except email, Slack and meetings. |
+
+See [Spot Humans](/docs/human-compute/spot-humans/) and [Bare Meat](/docs/human-compute/bare-meat/).
+
+## Regional multipliers
+
+| Region | Multiplier |
+| --- | --- |
+| `ap-south-coffee-1` | 0.8 |
+| `eu-south-beach-1` | 0.9 |
+| `home-office-1` | 0.95 |
+| `eu-west-pub-1` | 1.0 |
+| `eu-central-office-1` | 1.1 |
+| `us-east-cubicle-1` | 1.2 |
+| `ap-northeast-office-1` | 1.3 |
+| `us-west-garage-1` | 2.5 |
+| `moon-1` | 50 (not provisionable) |
+
+## Add-ons
+
+| Add-on | Id | Price | Unit | Description |
+| --- | --- | --- | --- | --- |
+| Managed Caffeine | `caffeine` | $6 | per instance per day | Automated caffeine delivery with regional failover to instant. |
+| Managed Lunch | `lunch` | $15 | per instance per day | Scheduled nutrition. Reduces 14:00 hunger-related throttling. |
+| Meeting Protection™ | `meetingProtection` | $499 | per instance per month | Declines calendar invitations that could have been an email. |
+| Emotional Support Add-on | `emotionalSupport` | $99 | per instance per month | A colleague who asks "how are you?" and waits for the answer. |
+| Enterprise Excuse Generation | `excuses` | $49 | per instance per month | Context-aware, audit-ready explanations for missed deadlines. |
+
+## Plans
+
+| Plan | Fee | Features |
+| --- | --- | --- |
+| Free Range | $0/month | Community-supported human; unpredictable availability; opinions included; no SLA |
+| Professional | $499/month platform fee | Priority caffeine distribution; dedicated support queue; business-hours availability; 66.6% SLA; compute billed separately |
+| Enterprise | Custom pricing | Dedicated meat clusters; regional redundancy; account manager; unlimited meetings; custom excuses; compute billed separately |
+
+The pricing calculator uses an indicative fee of $4,999 per month for Enterprise. Actual custom pricing would involve a sales conversation, which is itself a synchronous blocking operation.
+
+## Worked examples
+
+**One DevOps engineer, on-demand, European Pub.**
+
+```text
+149.99 × 1.0 × 1.0          = $149.99/h
+149.99 × 168                = $25,198.32/month
+```
+
+**Three senior engineers, reserved for 3 years, Pacific Office, with Managed Caffeine.**
+
+```text
+99.99 × 1.3 × 0.55          = $71.49285/h per instance
+71.49285 × 168 × 3          = $36,032.40/month compute
+6 × 21 × 3                  = $378.00/month caffeine
+                              $36,410.40/month
+```
+
+**One executive, on-demand, Silicon Valley Garage, Professional plan.**
+
+```text
+999.99 × 2.5                = $2,499.975/h
+2,499.975 × 168             = $419,995.80/month compute
+                            + $499.00 platform fee
+                              $420,494.80/month
+```
+
+The third example is the most common configuration in pitch decks.
+
+<Aside type="tip">
+The cheapest way to reduce cost on MeatProxy is to cancel meetings. It does not reduce the hourly rate, but it increases what you get for it.
+</Aside>

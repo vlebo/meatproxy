@@ -1,0 +1,10 @@
+node_modules
+dist
+.astro
+test-results
+playwright-report
+.claude
+**/.claude
+.env
+.env.*
+!.env.example

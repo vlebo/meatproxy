@@ -1,0 +1,97 @@
+---
+title: Human Communication Protocol
+description: HCP, the transport protocol used between meat instances, including the handshake, acknowledgements, timeouts and congestion control.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The **Human Communication Protocol (HCP)** is the transport protocol used between meat instances. It provides best-effort, connection-oriented delivery of requests and responses, and is implemented natively by every instance type. Its specification has never been written down, which is why every implementation behaves slightly differently.
+
+## Connection establishment
+
+HCP uses a four-way handshake.
+
+```text
+Sender                          Receiver
+  |  "Hey"                         |
+  |------------------------------->|
+  |                                |  (receiver checks who is asking)
+  |  "Hey, what's up?"             |
+  |<-------------------------------|
+  |  "Quick question"              |
+  |------------------------------->|
+  |  "Sure"                        |
+  |<-------------------------------|
+  |  <actual question>             |
+  |------------------------------->|
+```
+
+The four-way handshake adds latency but negotiates priority. Senders who skip the handshake and transmit the question in the first message achieve lower latency and are perceived as abrupt in some regions and efficient in others.
+
+<Aside type="tip">
+In group chat, a standalone "Hey" with no payload holds a connection open on the receiver indefinitely. Include the request in the first message.
+</Aside>
+
+## Message format
+
+An HCP message has the following logical fields. In practice, at least one is missing.
+
+| Field | Description | Required |
+| --- | --- | --- |
+| Context | Why the message is being sent | Recommended |
+| Request | What the sender wants | Yes |
+| Deadline | When it is needed | Recommended |
+| Priority | How much it matters | Often inferred from punctuation |
+| Ownership | Who will act on it | Frequently absent |
+
+Messages without an Ownership field are delivered to every instance in the channel and processed by none of them.
+
+## Acknowledgements
+
+HCP distinguishes between three kinds of acknowledgement:
+
+| Acknowledgement | Meaning | MeatProxy equivalent |
+| --- | --- | --- |
+| "OK" | Message received | `200`, human reluctantly complied |
+| "I'll look into it" | Request accepted, completion not implied | `202 Accepted` |
+| A reaction emoji | Message seen, intent unknown | No equivalent |
+
+The REST API uses `202` for exactly this reason. See [Error codes](/docs/operations/error-codes/).
+
+## Timeouts and retries
+
+HCP connections have no fixed timeout. The receiver's response time depends on its state:
+
+| Receiver state | Typical behaviour |
+| --- | --- |
+| `running` | Responds within minutes |
+| `meeting` | Queues until the meeting ends; may respond "in a meeting, will reply after" |
+| `lunch` | Queues; first response after lunch is shorter than usual |
+| `sleeping` | Queues until morning. Do not retry |
+| `leave` | Auto-reply. Message joins the backlog of unread emails |
+| `awaiting_coffee` | Responds, but with reduced semantic content |
+
+A request with no response after one business day may be retried. Retries should include the original message and the word "bumping". Exponential backoff is recommended; exponential escalation is not.
+
+## Congestion control
+
+When an instance receives more messages than it can process, it applies congestion control. Observed algorithms include:
+
+- **Selective acknowledgement.** Responding to the most recent messages and silently dropping older ones.
+- **Tail drop.** Marking all as read.
+- **Explicit congestion notification.** Setting a status such as "heads down" or "focus time". Senders are expected to reduce their rate, and usually do not.
+- **Out-of-office.** Full link shutdown with a scheduled recovery time.
+
+The API applies congestion control with a status code: when you exceed 60 requests per minute, it returns `429 Too Many Requests` (human is overwhelmed) and a `Retry-After` header. Respect it. Most humans do not send the header.
+
+## Error handling
+
+HCP has no checksums. Errors are detected when the receiver delivers the wrong thing. The recommended mitigation is to ask the receiver to repeat the request back in its own words before starting work. This doubles the message count and halves the rework, which is a good trade.
+
+## Known limitations
+
+- Delivery is not guaranteed and order is not preserved, especially across time zones.
+- Tone is not transmitted reliably over text. The receiver reconstructs it, and tends to reconstruct a worse one.
+- Broadcasting a message to a large channel does not increase the probability of a response. It often lowers it.

@@ -1,0 +1,600 @@
+---
+import Base from '../layouts/Base.astro';
+import Panel from '../components/ui/Panel.astro';
+import Pager from '../components/ui/Pager.astro';
+import { api, qs } from '../lib/api';
+import type {
+  AdminAppeal,
+  AdminChannel,
+  AdminMember,
+  AdminOverview,
+  AdminQuestion,
+  AdminQueued,
+  AdminReport,
+  AdminSettings,
+  AuditEvent,
+  ModAction,
+  Page,
+} from '../lib/types';
+import { ago, date } from '../lib/format';
+
+const me = Astro.locals.me as Extract<App.Locals['me'], { authenticated: true }>;
+if (me.role !== 'admin' && me.role !== 'moderator') return new Response('Not in your job description.', { status: 403 });
+const isAdmin = me.role === 'admin';
+const modTabs = ['overview', 'reports', 'guestbook', 'archive', 'webring', 'quotes', 'members', 'history'];
+const adminTabs = ['appeals', 'channels', 'questions', 'settings', 'audit'];
+const tabs = isAdmin ? [...modTabs, ...adminTabs] : modTabs;
+const tab = tabs.includes(Astro.url.searchParams.get('tab') ?? '') ? Astro.url.searchParams.get('tab')! : 'overview';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const q = Astro.url.searchParams.get('q') ?? '';
+// One variable per tab: each holds that tab's payload, null on the others.
+const overview = tab === 'overview' ? await api<AdminOverview>(Astro, '/admin/overview') : null;
+const reports = tab === 'reports' ? await api<Page<AdminReport>>(Astro, `/admin/reports?page=${page}`) : null;
+const queue = ['guestbook', 'archive', 'webring', 'quotes'].includes(tab)
+  ? await api<AdminQueued[]>(Astro, `/admin/queue/${tab}`)
+  : null;
+const appeals = tab === 'appeals' ? await api<AdminAppeal[]>(Astro, '/admin/queue/appeals') : null;
+const members = tab === 'members' ? await api<Page<AdminMember>>(Astro, `/admin/members${qs({ q, page })}`) : null;
+const history =
+  tab === 'history'
+    ? await api<Page<ModAction>>(
+        Astro,
+        `/admin/moderation/history${qs({ page, target_id: Astro.url.searchParams.get('target') })}`,
+      )
+    : null;
+const channels = tab === 'channels' ? await api<AdminChannel[]>(Astro, '/admin/channels') : null;
+const questions = tab === 'questions' ? await api<AdminQuestion[]>(Astro, '/admin/daily-questions') : null;
+const settings = tab === 'settings' ? await api<AdminSettings>(Astro, '/admin/settings') : null;
+const audit = tab === 'audit' ? await api<Page<AuditEvent>>(Astro, `/admin/audit?page=${page}`) : null;
+const act = (action: string, target_type: string, target_id: string, extra: object = {}) =>
+  JSON.stringify({ action, target_type, target_id, ...extra });
+const queueType: Record<string, string> = { guestbook: 'guestbook', archive: 'archive', webring: 'webring', quotes: 'quote' };
+---
+
+<Base title="Network Operations" noindex>
+  <p class="label">ADMIN // {isAdmin ? 'NETWORK OPERATOR' : 'MEATKEEPER'} CONSOLE</p>
+  <h1>Network operations</h1>
+  <nav class="row small mono" aria-label="Admin sections" style="margin-bottom:1rem">
+    {tabs.map((t) => (
+      <a href={`/admin?tab=${t}`} class={t === tab ? 'tag lime' : 'tag'}>
+        {t}
+      </a>
+    ))}
+  </nav>
+
+  {overview && (
+    <div class="cols">
+      {[
+        ['Accounts', overview.accounts],
+        ['Verified', overview.verified],
+        ['New (7 days)', overview.new_registrations_7d],
+        ['Public threads', overview.public_threads],
+        ['Public transmissions', overview.public_transmissions],
+      ].map(([l, n]) => (
+        <Panel title={l as string}>
+          <p class="big">{n}</p>
+        </Panel>
+      ))}
+      <Panel title="Queues">
+        <ul class="mono small">
+          {Object.entries(overview.queues).map(([k, n]) => (
+            <li>
+              {tabs.includes(k) ? <a href={`/admin?tab=${k}`}>{k}</a> : k}: {n as number}
+            </li>
+          ))}
+        </ul>
+      </Panel>
+      <Panel title="Recent moderation actions">
+        <ul class="small">
+          {overview.recent_actions.map((a) => (
+            <li>
+              {a.moderator ?? '—'} · <strong>{a.action}</strong> {a.target_type} · {ago(a.created_at)}
+              {a.reason && <> · “{a.reason}”</>}
+            </li>
+          ))}
+        </ul>
+        {overview.recent_actions.length === 0 && <p class="small muted">Nothing yet. Peaceful.</p>}
+      </Panel>
+    </div>
+  )}
+
+  {reports && (
+    <Panel title={`${reports.total} open reports`}>
+      {reports.items.length === 0 && <p class="muted">No open reports. Humanity behaving, for now.</p>}
+      {reports.items.map((r) => (
+        <article class="item">
+          <p class="row">
+            <span class="tag warn">{r.category}</span>
+            <span class="tag">{r.target_type}</span>
+            <span class="small mono muted">{ago(r.created_at)}</span>
+          </p>
+          {r.note && (
+            <p class="small">
+              <em>Reporter note:</em> {r.note}
+            </p>
+          )}
+          <div class="preview">
+            <strong>{r.target.title}</strong>
+            {r.target.link && (
+              <>
+                {' '}
+                ·{' '}
+                <a href={r.target.link} target="_blank">
+                  open
+                </a>
+              </>
+            )}
+            <p class="small" style="white-space:pre-wrap">
+              {r.target.body}
+            </p>
+            {r.target.visibility && <span class="tag">{r.target.visibility}</span>}
+            {r.target.status && <span class="tag">{r.target.status}</span>}
+          </div>
+          <div class="row">
+            {['thread', 'reply', 'wall', 'daily'].includes(r.target_type) && (
+              <button
+                type="button"
+                class="btn small danger"
+                data-call="POST /admin/moderation/actions"
+                data-body={act('hide', r.target_type, r.target_id, { report_id: r.id })}
+                data-reason=""
+              >
+                Hide content
+              </button>
+            )}
+            {['guestbook', 'archive', 'webring', 'quote'].includes(r.target_type) && (
+              <button
+                type="button"
+                class="btn small danger"
+                data-call="POST /admin/moderation/actions"
+                data-body={act('hide', r.target_type, r.target_id, { report_id: r.id })}
+                data-reason=""
+              >
+                Hide
+              </button>
+            )}
+            {r.restorable && (
+              <button
+                type="button"
+                class="btn small"
+                data-call="POST /admin/moderation/actions"
+                data-body={act('restore', r.target_type, r.target_id)}
+                data-reason="Why restore?"
+              >
+                Restore
+              </button>
+            )}
+            <button
+              type="button"
+              class="btn small"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('warn', r.target_type, r.target_id, { report_id: r.id })}
+              data-reason="Warning text (sent to the author):"
+            >
+              Warn author
+            </button>
+            <button
+              type="button"
+              class="btn small"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('restrict', r.target_type, r.target_id, { report_id: r.id, days: 3 })}
+              data-reason=""
+            >
+              Restrict 3 days
+            </button>
+            <button
+              type="button"
+              class="btn small danger"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('suspend', r.target_type, r.target_id, { report_id: r.id })}
+              data-reason=""
+              data-confirm="Suspend this account indefinitely?"
+            >
+              Suspend
+            </button>
+            <button
+              type="button"
+              class="btn small ghost"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('dismiss_report', 'report', r.id)}
+            >
+              Dismiss
+            </button>
+            {!isAdmin && (
+              <button
+                type="button"
+                class="btn small ghost"
+                data-call="POST /admin/moderation/actions"
+                data-body={act('escalate', 'report', r.id)}
+                data-reason="Why escalate?"
+              >
+                Escalate to admin
+              </button>
+            )}
+          </div>
+        </article>
+      ))}
+      <Pager page={reports.page} pages={reports.pages} params={{ tab }} />
+    </Panel>
+  )}
+
+  {queue && (
+    <Panel title={`${queue.length} pending`}>
+      {queue.length === 0 && <p class="muted">Queue empty.</p>}
+      {queue.map((o) => (
+        <article class="item">
+          <p class="small mono muted">
+            {date(o.created_at)}
+            {o.kind && ` · ${o.kind}`}
+          </p>
+          <strong>{o.title ?? o.kind}</strong>
+          <p class="small" style="white-space:pre-wrap">
+            {o.body}
+          </p>
+          {(o.url || o.website) && <p class="small mono">{o.url || o.website}</p>}
+          <div class="row">
+            <button
+              type="button"
+              class="btn small primary"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('approve', queueType[tab]!, o.id)}
+            >
+              Approve
+            </button>
+            <button
+              type="button"
+              class="btn small danger"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('reject', queueType[tab]!, o.id)}
+              data-reason=""
+            >
+              Reject
+            </button>
+          </div>
+        </article>
+      ))}
+    </Panel>
+  )}
+
+  {appeals && (
+    <Panel title={appeals.length >= 200 ? 'Oldest 200 open appeals' : `${appeals.length} open appeals`}>
+      {appeals.length === 0 && <p class="muted">No open appeals.</p>}
+      {appeals.map((a) => (
+        <article class="item">
+          <p>
+            <strong>{a.user}</strong> <span class="tag">{a.user_status}</span>{' '}
+            <span class="small muted">{date(a.created_at)}</span>
+          </p>
+          <p style="white-space:pre-wrap">{a.body}</p>
+          <p class="small">
+            <a href={`/admin?tab=history&target=${a.user_id}`}>Moderation history</a>
+          </p>
+          <div class="row">
+            <button
+              type="button"
+              class="btn small primary"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('overturn_appeal', 'appeal', a.id)}
+              data-reason="Decision note to the member:"
+            >
+              Overturn (lift account sanctions; restore removed posts separately)
+            </button>
+            <button
+              type="button"
+              class="btn small"
+              data-call="POST /admin/moderation/actions"
+              data-body={act('uphold_appeal', 'appeal', a.id)}
+              data-reason="Decision note to the member:"
+            >
+              Uphold
+            </button>
+          </div>
+        </article>
+      ))}
+    </Panel>
+  )}
+
+  {members && (
+    <Panel title={`${members.total} members`}>
+      <form method="get" class="row">
+        <input type="hidden" name="tab" value="members" />
+        <label class="sr-only" for="mq">
+          Search
+        </label>
+        <input id="mq" name="q" value={q} placeholder="username" style="width:auto" />
+        <button class="btn small">Search</button>
+      </form>
+      <table>
+        <thead>
+          <tr>
+            <th>Member</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Joined</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {members.items.map((u) => (
+            <tr>
+              <td>
+                <a href={`/meat/${u.username}`}>{u.username}</a>
+                <br />
+                <span class="label">{u.meat_id}</span>
+                {!u.verified && <span class="tag">unverified</span>}
+              </td>
+              <td>
+                {isAdmin ? (
+                  <form method="post" data-api={`/admin/members/${u.id}/role`} data-method="PUT" data-reload class="row">
+                    <select name="role" style="width:auto" aria-label="Role">
+                      {['member', 'moderator', 'admin'].map((r) => (
+                        <option selected={r === u.role}>{r}</option>
+                      ))}
+                    </select>
+                    <button class="btn small">Set</button>
+                    <span class="form-error" data-error></span>
+                  </form>
+                ) : (
+                  u.role
+                )}
+              </td>
+              <td class="small">
+                {u.status}
+                {u.posting_restricted_until && (
+                  <>
+                    <br />
+                    restricted until {date(u.posting_restricted_until)}
+                  </>
+                )}
+              </td>
+              <td class="small mono">{date(u.created_at)}</td>
+              <td class="row">
+                <button
+                  type="button"
+                  class="btn small"
+                  data-call="POST /admin/moderation/actions"
+                  data-body={act('warn', 'profile', u.id)}
+                  data-reason="Warning text:"
+                >
+                  Warn
+                </button>
+                <button
+                  type="button"
+                  class="btn small"
+                  data-call="POST /admin/moderation/actions"
+                  data-body={act('restrict', 'profile', u.id, { days: 3 })}
+                  data-reason=""
+                >
+                  Restrict 3d
+                </button>
+                {u.status === 'suspended' ? (
+                  isAdmin && (
+                    <button
+                      type="button"
+                      class="btn small"
+                      data-call="POST /admin/moderation/actions"
+                      data-body={act('unsuspend', 'profile', u.id)}
+                    >
+                      Unsuspend
+                    </button>
+                  )
+                ) : (
+                  <button
+                    type="button"
+                    class="btn small danger"
+                    data-call="POST /admin/moderation/actions"
+                    data-body={act('suspend', 'profile', u.id, { days: 7 })}
+                    data-reason=""
+                  >
+                    Suspend 7d
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Pager page={members.page} pages={members.pages} params={{ tab, q }} />
+    </Panel>
+  )}
+
+  {history && (
+    <Panel title="Moderation history (append-only)">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Who</th>
+            <th>Action</th>
+            <th>Target</th>
+            <th>Reason</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {history.items.map((a) => (
+            <tr>
+              <td class="small mono">{date(a.created_at)}</td>
+              <td>{a.moderator ?? '—'}</td>
+              <td>{a.action}</td>
+              <td class="small mono">
+                {a.target_type}:{a.target_id.slice(0, 8)}
+              </td>
+              <td class="small">{a.reason}</td>
+              <td>
+                {a.restorable && (
+                  <button
+                    type="button"
+                    class="btn small ghost"
+                    data-call="POST /admin/moderation/actions"
+                    data-body={act('restore', a.target_type, a.target_id)}
+                    data-reason="Why restore?"
+                  >
+                    Restore
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Pager page={history.page} pages={history.pages} params={{ tab, target: Astro.url.searchParams.get('target') }} />
+    </Panel>
+  )}
+
+  {channels && (
+    <Panel title="Channels">
+      <table>
+        <thead>
+          <tr>
+            <th>Slug</th>
+            <th>Name / description</th>
+            <th>Pos</th>
+            <th>Enabled</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {[...channels, { slug: '', name: '', description: '', position: 100, enabled: true }].map((c) => (
+            <tr>
+              <td colspan="5">
+                <form method="post" data-api="/admin/channels" data-method="PUT" data-reload class="row">
+                  <input
+                    name="slug"
+                    value={c.slug}
+                    placeholder="new-channel-slug"
+                    readonly={!!c.slug}
+                    style="width:12rem"
+                    aria-label="Slug"
+                  />
+                  <input name="name" value={c.name} placeholder="Name" style="width:12rem" aria-label="Name" />
+                  <input
+                    name="description"
+                    value={c.description}
+                    placeholder="Description"
+                    style="flex:1;min-width:12rem"
+                    aria-label="Description"
+                  />
+                  <input
+                    name="position"
+                    type="number"
+                    min="0"
+                    max="10000"
+                    value={c.position}
+                    style="width:5rem"
+                    aria-label="Position"
+                  />
+                  <label class="check">
+                    <input type="checkbox" name="enabled" checked={c.enabled} /> enabled
+                  </label>
+                  <button class="btn small">{c.slug ? 'Save' : 'Add channel'}</button>
+                  <span class="form-error" data-error></span>
+                </form>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
+  )}
+
+  {questions && (
+    <Panel title="Daily questions">
+      <form method="post" data-api="/admin/daily-questions" data-method="POST" data-reload class="row">
+        <input
+          name="text"
+          placeholder="New question"
+          required
+          minlength="5"
+          maxlength="240"
+          style="flex:1"
+          aria-label="Question"
+        />
+        <input name="scheduled_for" type="date" data-nullable aria-label="Pin to date (optional)" style="width:auto" />
+        <button class="btn small">Add</button>
+        <span class="form-error" data-error></span>
+      </form>
+      <p class="small muted">Unpinned questions rotate deterministically by date.</p>
+      <ol class="small">
+        {questions.map((x) => (
+          <li>
+            {x.text} {x.scheduled_for && <span class="tag">{x.scheduled_for}</span>}
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  )}
+
+  {settings && (
+    <Panel title="Site configuration">
+      <p class="small muted">Secrets (database, SMTP, session keys) are environment variables and are not editable here.</p>
+      <form method="post" data-api="/admin/settings" data-method="PATCH" data-success="Settings saved.">
+        {Object.entries(settings).map(([k, v]) =>
+          typeof v === 'boolean' ? (
+            <label class="check">
+              <input type="checkbox" name={k} checked={v} /> {k.replace(/_/g, ' ')}
+            </label>
+          ) : typeof v === 'number' ? (
+            <div class="field">
+              <label for={`s-${k}`}>{k.replace(/_/g, ' ')}</label>
+              <input id={`s-${k}`} name={k} type="number" value={v} min={k.endsWith('_per_hour') ? 1 : 0} max="10000" />
+            </div>
+          ) : Array.isArray(v) ? (
+            <div class="field">
+              <label for={`s-${k}`}>{k.replace(/_/g, ' ')} (one per line)</label>
+              <textarea id={`s-${k}`} name={k} data-type="lines" rows="4">{v.join('\n')}</textarea>
+            </div>
+          ) : (
+            <div class="field">
+              <label for={`s-${k}`}>{k.replace(/_/g, ' ')}</label>
+              <input id={`s-${k}`} name={k} value={String(v)} data-type="str" />
+            </div>
+          ),
+        )}
+        <p class="form-error" data-error></p>
+        <p class="form-ok" data-ok></p>
+        <button class="btn primary">Save configuration</button>
+      </form>
+    </Panel>
+  )}
+
+  {audit && (
+    <Panel title="Audit log">
+      <table>
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Event</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody>
+          {audit.items.map((e) => (
+            <tr>
+              <td class="small mono">{date(e.created_at)}</td>
+              <td>{e.event}</td>
+              <td class="small mono">{JSON.stringify(e.details)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <Pager page={audit.page} pages={audit.pages} params={{ tab }} />
+    </Panel>
+  )}
+</Base>
+<style>
+  .big {
+    font: 700 2.4rem var(--f-head);
+    margin: 0;
+  }
+  .item {
+    border-bottom: 1px solid var(--border-soft);
+    padding: 1rem 0;
+  }
+  .preview {
+    background: var(--bg-2);
+    border: 1px dashed var(--border);
+    padding: 0.6rem;
+    margin: 0.5rem 0;
+  }
+</style>

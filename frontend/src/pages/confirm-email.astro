@@ -1,0 +1,21 @@
+---
+import Narrow from '../layouts/Narrow.astro';
+const token = Astro.url.searchParams.get('token') ?? '';
+---
+
+<Narrow title="Confirm email" kicker="Trust is not a protocol" heading="Confirm your new email address.">
+  {token ? (
+    <form method="post" data-api="/auth/confirm-email" data-method="POST" data-redirect="/settings/security?email_changed=1">
+      <input type="hidden" name="token" value={token} />
+      <p>
+        One click moves your account to this address. (A button, not an automatic visit, so email scanners can't confirm for you.)
+      </p>
+      <p class="form-error" data-error role="alert"></p>
+      <button class="btn primary" type="submit">
+        Confirm new email
+      </button>
+    </form>
+  ) : (
+    <p>Open the link from your confirmation email. To start over, go to Settings → Security → Change email.</p>
+  )}
+</Narrow>

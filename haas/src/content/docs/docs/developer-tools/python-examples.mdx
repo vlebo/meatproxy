@@ -1,0 +1,164 @@
+---
+title: Python examples
+description: Calling the MeatProxy REST API from Python with the requests library, including provisioning, actions, error handling and rate limits.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+These examples call the MeatProxy API directly over HTTP using [requests](https://requests.readthedocs.io/), a widely used third-party HTTP library. There is no MeatProxy SDK for Python; plain HTTP is the supported client.
+
+<Aside type="note">
+The API returns simulated, stateless data. Ids returned by provisioning are not stored, and action endpoints accept any id in the format `meat_xxxxx`. You can try each request first in the [API playground](/playground).
+</Aside>
+
+## Setup
+
+```python
+import requests
+
+BASE_URL = "https://meatproxy.space/api/v1"
+session = requests.Session()
+session.headers["Accept"] = "application/json"
+```
+
+## Read the catalog
+
+```python
+resp = session.get(f"{BASE_URL}/instances", params={"family": "compute"}, timeout=10)
+resp.raise_for_status()
+
+for instance in resp.json()["data"]:
+    print(f'{instance["id"]:<14} {instance["name"]:<20} ${instance["hourlyPrice"]:>9,.2f}/h')
+```
+
+```text
+h3.compute     Senior Engineer      $    99.99/h
+h3.devops      DevOps Engineer      $   149.99/h
+```
+
+## Estimate a monthly cost
+
+Combine `/pricing` data to compute an hourly rate for a type, region and pricing model, then multiply by 168 hours (8 hours × 21 working days), the same assumption the console uses.
+
+```python
+pricing = session.get(f"{BASE_URL}/pricing", timeout=10).json()
+
+prices = {i["id"]: i["hourly_price"] for i in pricing["instances"]}
+models = {m["id"]: m["multiplier"] for m in pricing["pricing_models"]}
+regions = pricing["region_multipliers"]
+
+def monthly(instance_type: str, region: str, model: str = "on-demand") -> float:
+    hourly = prices[instance_type] * regions[region] * models[model]
+    return round(hourly * 8 * 21, 2)
+
+print(monthly("h3.devops", "eu-west-pub-1"))            # 25198.32
+print(monthly("h3.devops", "eu-west-pub-1", "spot"))    # 6299.58
+```
+
+## Provision a human
+
+```python
+body = {
+    "instance_type": "h3.devops",
+    "region": "eu-west-pub-1",
+    "name": "production-engineer",
+    "caffeine_enabled": True,
+    "meetings_enabled": False,
+    "remote_work": True,
+    "motivation_source": "mortgage",
+}
+
+resp = session.post(f"{BASE_URL}/humans", json=body, timeout=10)
+assert resp.status_code == 201, resp.text
+
+human = resp.json()
+print(human["id"], human["status"], human["availability"])
+```
+
+Passing `json=` makes `requests` serialise the body and set `Content-Type: application/json`. Sending form data instead returns `415`.
+
+## Operate a human
+
+```python
+human_id = human["id"]
+
+coffee = session.post(f"{BASE_URL}/humans/{human_id}/coffee",
+                      json={"cups": 2, "type": "espresso"}, timeout=10)
+print(coffee.status_code, coffee.json()["caffeine_level"])   # 200 72
+
+sleep = session.post(f"{BASE_URL}/humans/{human_id}/sleep",
+                     json={"hours": 8}, timeout=10)
+print(sleep.status_code, sleep.json()["dreams"])             # 202 possible
+
+meeting = session.post(f"{BASE_URL}/humans/{human_id}/meeting",
+                       json={"topic": "Alignment", "minutes": 45}, timeout=10)
+print(meeting.json()["productivity_impact"])                 # -63%
+```
+
+Action bodies are optional. `session.post(url, timeout=10)` with no body uses the defaults.
+
+## Handle errors
+
+Every error has the same shape, so one helper covers all endpoints:
+
+```python
+class MeatProxyError(Exception):
+    def __init__(self, payload: dict):
+        err = payload["error"]
+        self.status = err["status"]
+        self.meaning = err["meaning"]
+        self.details = err.get("details")
+        super().__init__(f'{err["status"]} {err["code"]}: {err["message"]} ({err["meaning"]})')
+
+def call(method: str, path: str, **kwargs) -> dict:
+    resp = session.request(method, f"{BASE_URL}{path}", timeout=10, **kwargs)
+    payload = resp.json()
+    if resp.status_code >= 400:
+        raise MeatProxyError(payload)
+    return payload
+
+try:
+    call("POST", "/humans/meat_8f92a/coffee", json={"type": "tea"})
+except MeatProxyError as e:
+    print(e)
+```
+
+```text
+418 I'm a teapot: Human prefers tea, but this endpoint only serves coffee. Ironically. (Human prefers tea)
+```
+
+Provisioning in `moon-1`:
+
+```python
+try:
+    call("POST", "/humans", json={"instance_type": "h2.standard", "region": "moon-1"})
+except MeatProxyError as e:
+    print(e.status)   # 403
+```
+
+## Respect rate limits
+
+The API allows 60 requests per minute per client and returns `429` with `Retry-After` when exceeded:
+
+```python
+import time
+
+def get_with_retry(path: str, attempts: int = 3) -> dict:
+    for _ in range(attempts):
+        resp = session.get(f"{BASE_URL}{path}", timeout=10)
+        if resp.status_code != 429:
+            resp.raise_for_status()
+            return resp.json()
+        time.sleep(int(resp.headers.get("Retry-After", "1")))
+    raise RuntimeError("Human is overwhelmed")
+```
+
+## Look up a status code
+
+```python
+info = call("GET", "/errors/503")["data"]
+print(f'{info["code"]} {info["http"]}: {info["meaning"]}')
+# 503 Service Unavailable: Human is on annual leave
+```

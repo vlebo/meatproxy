@@ -1,0 +1,74 @@
+---
+import Base from '../../../layouts/Base.astro';
+import Panel from '../../../components/ui/Panel.astro';
+import Empty from '../../../components/ui/Empty.astro';
+import Pager from '../../../components/ui/Pager.astro';
+import MeatspaceNav from '../../../components/community/MeatspaceNav.astro';
+import ThreadTable from '../../../components/community/ThreadTable.astro';
+import { api, apiFind, qs } from '../../../lib/api';
+import type { Channel, Page, ThreadSummary } from '../../../lib/types';
+const { slug } = Astro.params;
+const sorts = ['activity', 'newest', 'oldest', 'unanswered'];
+const sort = sorts.includes(Astro.url.searchParams.get('sort') ?? '') ? Astro.url.searchParams.get('sort')! : 'activity';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+// Both requests at once; the thread list's failure only matters if the channel exists.
+const threadsReq = api<Page<ThreadSummary>>(Astro, `/threads${qs({ channel: slug, sort, page })}`);
+threadsReq.catch(() => {}); // no unhandled rejection when we return 404 before awaiting it
+const channel = await apiFind<Pick<Channel, 'slug' | 'name' | 'description'>>(Astro, `/channels/${encodeURIComponent(slug!)}`);
+if (!channel) return Astro.rewrite('/404');
+const data = await threadsReq;
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+const me = Astro.locals.me;
+---
+
+<Base title={channel.name} description={channel.description} section="meatspace">
+  <div class="grid-3">
+    <MeatspaceNav />
+    <div class="stack">
+      <p class="label">
+        <a href="/meatspace">Meatspace</a> / channel
+      </p>
+      <h1 class="mono">{channel.name}</h1>
+      <p class="muted">{channel.description}</p>
+      <div class="row between">
+        <nav class="row small mono" aria-label="Sort">
+          {sorts.map((s) => (
+            <a href={`?sort=${s}`} class={s === sort ? 'tag lime' : 'tag'}>
+              {s === 'activity' ? 'Latest activity' : s}
+            </a>
+          ))}
+        </nav>
+        {me.authenticated ? (
+          <span class="row">
+            <button type="button" class="btn small ghost" data-call={`POST /channels/${channel.slug}/read`}>
+              Mark channel read
+            </button>
+            <a class="btn primary small" href={`/meatspace/new?channel=${channel.slug}`}>
+              + New thread
+            </a>
+          </span>
+        ) : (
+          <a class="btn small" href="/join">
+            Join to post
+          </a>
+        )}
+      </div>
+      <Panel title={`${data.total} threads`} right={`<a href="/api/v1/feeds/channel/${channel.slug}.xml">RSS</a>`}>
+        {data.items.length ? (
+          <ThreadTable threads={data.items} showChannel={false} />
+        ) : (
+          <Empty title="This channel is currently experiencing an absence of meat.">Be the first to break the silence.</Empty>
+        )}
+        <Pager page={data.page} pages={data.pages} params={{ sort }} />
+      </Panel>
+    </div>
+    <aside>
+      <Panel title="Channel rules">
+        <p class="small">
+          Same as everywhere: we are all malfunctioning biological systems. Try not to make someone else's day worse.{' '}
+          <a href="/rules">Full rules</a>.
+        </p>
+      </Panel>
+    </aside>
+  </div>
+</Base>

@@ -1,0 +1,128 @@
+---
+import VerifyNotice from '../../components/ui/VerifyNotice.astro';
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Empty from '../../components/ui/Empty.astro';
+import { api } from '../../lib/api';
+import type { Webring } from '../../lib/types';
+const data = await api<Webring>(Astro, '/webring');
+const me = Astro.locals.me;
+const origin = Astro.site!.origin; // a self-hosted copy links to itself
+const snippet = (slug: string) => `<nav aria-label="MeatProxy Webring">
+  <a href="${origin}/webring/previous?site=${slug}">Previous Meat</a>
+  <a href="${origin}/webring">MeatProxy Webring</a>
+  <a href="${origin}/webring/next?site=${slug}">Next Meat</a>
+</nav>`;
+---
+
+<Base title="Webring" description="The Internet is bigger than five applications." section="webring">
+  <div class="grid-2">
+    <div class="stack">
+      <p class="label">MEATRING // INDEPENDENT WEB NETWORK</p>
+      <h1>The Internet is bigger than five applications.</h1>
+      <p>
+        Personal blogs, hobby sites, developer homepages and strange-but-harmless projects, approved by a human.{' '}
+        <a href="/webring/random">Take me to a random site ↗</a>
+      </p>
+      {data.sites.length === 0 ? (
+        <Empty title="The webring is waiting for its first website.">Submit yours: every ring needs a first link.</Empty>
+      ) : (
+        <ol class="ring">
+          {data.sites.map((s, i: number) => (
+            <li class="panel">
+              <div class="body">
+                <p class="label">
+                  NODE {String(i + 1).padStart(3, '0')} · {s.category}
+                </p>
+                <h2 style="font-size:1.2rem;margin:.2rem 0">
+                  <a href={s.url} rel="noopener" target="_blank">
+                    {s.name}
+                  </a>{' '}
+                  ↗
+                </h2>
+                <p class="small">{s.description}</p>
+                <p class="small mono muted">
+                  {s.url} · slug <code>{s.slug}</code>
+                  {s.owner && (
+                    <>
+                      {' '}
+                      · by <a href={`/meat/${s.owner.username}`}>{s.owner.username}</a>
+                    </>
+                  )}
+                  {Astro.locals.me.authenticated && (
+                    <>
+                      {' '}
+                      ·{' '}
+                      <button type="button" class="btn small ghost" data-report={`webring:${s.id}`}>
+                        Report
+                      </button>
+                    </>
+                  )}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+    <aside class="stack">
+      <Panel title="Join the ring">
+        {!data.enabled ? (
+          <p class="small">Webring submissions are paused.</p>
+        ) : me.authenticated && me.verified ? (
+          <form method="post" data-api="/webring/submissions" data-method="POST" data-reset>
+            <div class="field">
+              <label for="w-n">Website name</label>
+              <input id="w-n" name="name" required maxlength="80" />
+            </div>
+            <div class="field">
+              <label for="w-u">URL</label>
+              <input id="w-u" name="url" type="url" required />
+            </div>
+            <div class="field">
+              <label for="w-d">Description</label>
+              <textarea id="w-d" name="description" required minlength="10" maxlength="280" rows="2"></textarea>
+            </div>
+            <div class="field">
+              <label for="w-c">Category</label>
+              <select id="w-c" name="category">
+                {data.categories.map((c: string) => (
+                  <option>{c}</option>
+                ))}
+              </select>
+            </div>
+            <label class="check">
+              <input type="checkbox" name="show_owner" checked /> Show my Meat ID next to it
+            </label>
+            <p class="form-error" data-error></p>
+            <p class="form-ok" data-ok></p>
+            <button class="btn small" type="submit">
+              Submit
+            </button>
+          </form>
+        ) : me.authenticated ? (
+          <VerifyNotice />
+        ) : (
+          <p class="small">
+            <a href="/login?next=/webring">Log in</a> to submit your website.
+          </p>
+        )}
+      </Panel>
+      <Panel title="Embed the ring">
+        <p class="small">
+          After approval, put this on your site (replace <code>your-slug</code> with the slug we send you):
+        </p>
+        <pre class="small" tabindex="0" aria-label="Webring HTML">{snippet('your-slug')}</pre>
+        <p class="small muted">Redirects only ever go to approved sites stored here. No tracking.</p>
+      </Panel>
+    </aside>
+  </div>
+</Base>
+<style>
+  .ring {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.8rem;
+  }
+</style>

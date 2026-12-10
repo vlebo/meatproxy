@@ -1,0 +1,69 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+---
+
+<PageLayout
+  title="Privacy Policy"
+  description="What the MeatProxy website actually stores and processes: browser localStorage for the simulation, no analytics, no tracking, and standard server request handling."
+  eyebrow="LEGAL // PRIVACY"
+  heading="Privacy Policy"
+  lede="The jokes stop here. This page describes what the software actually does."
+>
+  <article class="wrap prose-mp py-14">
+    <h2>Summary</h2>
+    <ul>
+      <li>No user accounts. No sign-up. No email addresses collected.</li>
+      <li>No analytics, advertising or tracking scripts. No third-party scripts or fonts are loaded.</li>
+      <li>No cookies are set by this website.</li>
+      <li>The console simulation and your theme preference are stored only in your own browser.</li>
+      <li>The server processes request metadata (such as your IP address) to serve pages and enforce rate limits.</li>
+    </ul>
+
+    <h2>Data stored in your browser</h2>
+    <p>The site uses your browser's storage, which never leaves your device unless you export it yourself:</p>
+    <ul>
+      <li>
+        <code>localStorage["meatproxy.console"]</code>: the console simulation (fictional instances, clusters, activity logs and
+        simulation settings).
+      </li>
+      <li>
+        <code>localStorage["meatproxy.console.bak"]</code>: only if the saved simulation could not be read, a copy of it (so it is
+        not lost to a bug).
+      </li>
+      <li>
+        <code>localStorage["starlight-theme"]</code>: your light/dark (Night Shift) preference, shared with the documentation.
+      </li>
+      <li>
+        <code>sessionStorage["mp-announcement"]</code>: which announcement you saw last, so it rotates. Cleared when you close the
+        tab.
+      </li>
+    </ul>
+    <p>The console's Reset button deletes the simulation and its backup. Clearing site data in your browser deletes all of it.</p>
+    <p>The careers questionnaire runs entirely in your browser and sends nothing anywhere.</p>
+
+    <h2>Data processed by the server</h2>
+    <p>
+      Like any website, the server receives standard request information, including your IP address, the requested URL, user agent
+      and timestamp. The application itself does not write this to a database or log file. For the mock API it keeps your IP
+      address in memory for at most two minutes to enforce the rate limit (60 requests per minute), then discards it.
+    </p>
+    <p>
+      Request bodies sent to the API (for example a provisioning request) are validated and used to build the response, then
+      discarded. They are not stored.
+    </p>
+    <p>
+      If the site is deployed behind a reverse proxy (the default production setup uses Caddy), that proxy may write access logs
+      containing IP addresses, URLs, user agents and timestamps. The operator of the deployment controls their retention. The
+      provided Caddy configuration writes access logs to standard output and rotates nothing by itself.
+    </p>
+
+    <h2>Self-hosted copies</h2>
+    <p>
+      MeatProxy is open source. If you are visiting a copy hosted by someone else, their hosting and logging practices apply, and
+      this page describes only what the software does by default.
+    </p>
+
+    <h2>Contact</h2>
+    <p>For privacy questions about this deployment, contact its operator through the project's repository.</p>
+  </article>
+</PageLayout>

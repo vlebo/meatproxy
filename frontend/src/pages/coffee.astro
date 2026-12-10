@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+const lines = [
+  '$ meatctl coffee status',
+  'CAFFEINE DISTRIBUTION TERMINAL v0.3 (fictional)',
+  '',
+  'REGION              RESERVES    STATUS',
+  'eu-west-pub-1       84%         OPERATIONAL',
+  'us-east-cubicle-1   12%         DEGRADED',
+  'home-office-1       ∞           SELF-SERVICE',
+  'meeting-room-4      0%          OUTAGE (someone took the last cup)',
+  '',
+  '$ meatctl coffee dispense --size=large',
+  'Dispensing... ☕',
+  'Done. Productivity increased by an amount nobody has measured.',
+];
+---
+
+<Base title="Coffee" noindex>
+  <h1>Caffeine distribution</h1>
+  <pre class="terminal">{lines.join('\n')}<span class="cursor"></span></pre>
+  <p class="small muted">A fictional terminal. No coffee was dispensed. Please refill manually.</p>
+</Base>

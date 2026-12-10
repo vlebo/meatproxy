@@ -1,0 +1,103 @@
+---
+import Base from '../layouts/Base.astro';
+import { BUTTONS } from '../data/buttons';
+const embed = (b: (typeof BUTTONS)[number]) =>
+  `<a href="https://meatproxy.space"><img src="${b.slug}.png" width="88" height="31" alt="${b.alt}"></a>`;
+---
+
+<Base title="Website buttons" description="Original 88×31 buttons for your independent website. Download and self-host.">
+  <p class="label">88×31 // DOWNLOAD AND SELF-HOST</p>
+  <h1>Website buttons</h1>
+  <p>Original buttons for your homepage. Download them and host them yourself: no hotlinking needed, no tracking possible.</p>
+  <ul class="grid">
+    {BUTTONS.map((b) => (
+      <li class="panel">
+        <div class="body">
+          <img class="btn88 big" src={`/buttons/${b.slug}.svg`} alt={b.alt} width="176" height="62" />
+          <p class="mono small">
+            <strong>{b.alt}</strong>
+          </p>
+          <div class="row">
+            <a class="btn small" href={`/buttons/${b.slug}.png`} download>
+              PNG
+            </a>
+            <a class="btn small" href={`/buttons/${b.slug}.svg`} download>
+              SVG
+            </a>
+            <button type="button" class="btn small" data-embed={embed(b)}>
+              Copy HTML
+            </button>
+          </div>
+        </div>
+      </li>
+    ))}
+  </ul>
+  <h2 style="margin-top:2rem">Make your own</h2>
+  <form id="gen" class="panel">
+    <div class="body row">
+      <label class="label" for="g-top">
+        Top
+      </label>
+      <input id="g-top" maxlength="12" value="MADE BY" style="width:9rem" />
+      <label class="label" for="g-bot">
+        Bottom
+      </label>
+      <input id="g-bot" maxlength="12" value="A HUMAN" style="width:9rem" />
+      <label class="label" for="g-style">
+        Style
+      </label>
+      <select id="g-style" style="width:auto">
+        {BUTTONS.slice(0, 8).map((b, i) => (
+          <option value={i}>{b.alt} colours</option>
+        ))}
+      </select>
+      <span id="g-out" style="line-height:0"></span>
+      <button type="button" class="btn small" id="g-png">
+        Download PNG
+      </button>
+    </div>
+  </form>
+  <p class="small muted" role="status" id="b-note"></p>
+</Base>
+<script>
+  import { BUTTONS, buttonSvg } from '../data/buttons';
+  import { downloadSvg, copyText } from '../lib/sharecard';
+  const note = document.getElementById('b-note')!;
+  document.querySelectorAll<HTMLButtonElement>('[data-embed]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      note.textContent = (await copyText(b.dataset.embed!))
+        ? 'Embed HTML copied. Remember to download the image too.'
+        : 'Copy failed.';
+    }),
+  );
+  const top = document.getElementById('g-top') as HTMLInputElement,
+    bot = document.getElementById('g-bot') as HTMLInputElement,
+    style = document.getElementById('g-style') as HTMLSelectElement;
+  const current = () =>
+    buttonSvg({
+      ...BUTTONS[Number(style.value)]!,
+      slug: 'custom',
+      top: top.value.toUpperCase(),
+      bottom: bot.value.toUpperCase(),
+      alt: `${top.value} ${bot.value}`,
+    });
+  const render = () => {
+    document.getElementById('g-out')!.innerHTML = current().replace('width="88" height="31"', 'width="176" height="62"');
+  };
+  [top, bot, style].forEach((el) => el.addEventListener('input', render));
+  render();
+  document.getElementById('g-png')?.addEventListener('click', () => downloadSvg(current(), 'my-button.png', true, 88));
+</script>
+<style>
+  .grid {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  }
+  .big {
+    width: 176px;
+    height: 62px;
+  }
+</style>

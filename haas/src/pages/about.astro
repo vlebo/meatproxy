@@ -1,0 +1,110 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+import SectionHead from '~/components/marketing/SectionHead.astro';
+import { slogans } from '~/data/site';
+
+const timeline = [
+  ['c. 300,000 BC', 'Initial Human 1.0 release.'],
+  ['10,000 BC', 'Persistent food storage introduced.'],
+  ['3500 BC', 'Written communication protocol becomes available.'],
+  ['1440', 'Mass documentation deployment begins.'],
+  ['1760', 'Industrial-scale human orchestration.'],
+  ['1971', 'Humans introduce silicon-based co-processors.'],
+  ['1991', 'Human networking becomes globally available.'],
+  ['2006', 'Humans move their workloads into the cloud.'],
+  ['2022', 'Humans begin replacing themselves with artificial intelligence.'],
+  ['Present day', 'MeatProxy introduces Human as a Service.'],
+];
+
+const values = [
+  ['Humanity first', 'except during maintenance windows.'],
+  ['Transparency', 'subject to management approval.'],
+  ['Reliability', 'within contractual limits.'],
+  ['Innovation', 'after coffee.'],
+  ['Sustainability', 'because our infrastructure is biodegradable.'],
+];
+
+const facts = [
+  ['Company', 'MeatProxy Corporation'],
+  ['Founded', 'Approximately 300,000 BC'],
+  ['Headquarters', 'Somewhere on Earth'],
+  ['Industry', 'Organic Computing Infrastructure'],
+  ['Technology', 'Carbon-based neural networks'],
+  ['Infrastructure', 'Bare Meat'],
+];
+---
+
+<PageLayout
+  title="About"
+  description="We didn't invent intelligence. We just put an API in front of it. The history, mission and values of MeatProxy, a fictional Human as a Service provider."
+  eyebrow="COMPANY // ABOUT"
+  heading="We didn't invent intelligence. We just put an API in front of it."
+>
+  <section class="wrap grid gap-12 py-16 lg:grid-cols-[1fr_1.3fr]">
+    <div>
+      <SectionHead num="01" label="Mission" title="Why we exist." />
+      <p class="text-lg">
+        To make biological intelligence accessible through modern infrastructure interfaces, while introducing as much unnecessary
+        abstraction as possible.
+      </p>
+      <dl class="table-wrap mt-8 grid grid-cols-[auto_1fr] font-mono text-sm">
+        {facts.map(([k, v]) => (
+          <>
+            <dt class="border-b border-line/30 bg-bg-2 px-4 py-2 text-xs uppercase text-ink-2">{k}</dt>
+            <dd class="border-b border-line/30 px-4 py-2">{v}</dd>
+          </>
+        ))}
+      </dl>
+    </div>
+    <div>
+      <SectionHead num="02" label="History" title="A brief history of the platform." />
+      <ol class="relative border-l-2 border-line">
+        {timeline.map(([y, e], i) => (
+          <li class="relative pb-6 pl-8 last:pb-0">
+            <span
+              class:list={[
+                'absolute -left-[9px] top-1 h-4 w-4 border-2 border-line',
+                i === timeline.length - 1 ? 'bg-accent' : 'bg-surface',
+              ]}
+            />
+            <p class="font-mono text-xs uppercase text-ink-2">{y}</p>
+            <p class="mt-0.5 text-lg">{e}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="border-y-2 border-line bg-surface">
+    <div class="wrap py-16">
+      <SectionHead num="03" label="Values" title="Corporate values." />
+      <ul class="grid gap-px border-2 border-line bg-line sm:grid-cols-2 lg:grid-cols-5">
+        {values.map(([k, v]) => (
+          <li class="bg-surface p-6">
+            <p class="font-display text-2xl font-bold">{k},</p>
+            <p class="mt-1 text-ink-2">{v}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap grid gap-12 py-16 lg:grid-cols-2">
+    <div>
+      <h2 class="text-3xl">Things we say at conferences</h2>
+      <ul class="mt-6 flex flex-wrap gap-2">
+        {slogans.map((s) => (
+          <li class="tag !text-xs !normal-case">{s}</li>
+        ))}
+      </ul>
+    </div>
+    <div id="contact" class="panel scroll-mt-24 p-6">
+      <h2 class="text-3xl">Contact sales</h2>
+      <p class="mt-3 text-ink-2">
+        Our sales team is a fictional h5.consultant instance and is currently in an airport lounge. There is no contact form,
+        because we would rather not collect your details for a joke.
+      </p>
+      <p class="mt-4 font-mono text-sm">Estimated response time: next fiscal year.</p>
+    </div>
+  </section>
+</PageLayout>

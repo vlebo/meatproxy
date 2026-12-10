@@ -1,0 +1,164 @@
+---
+import { url } from '~/lib/url';
+import { Check } from 'lucide-vue-next';
+import PageLayout from '~/layouts/PageLayout.astro';
+import SectionHead from '~/components/marketing/SectionHead.astro';
+import PricingCalculator from '~/components/pricing/PricingCalculator.vue';
+import { addons, plans, pricingModels } from '~/data/pricing';
+import { regions } from '~/data/regions';
+import { instances, formatPrice } from '~/data/instances';
+
+const models = [
+  ...pricingModels,
+  {
+    id: 'byoh',
+    name: 'Bring Your Own Human',
+    multiplier: 0,
+    description: 'Deploy existing biological resources without paying for additional pre-training. Platform fee applies.',
+  },
+];
+---
+
+<PageLayout
+  title="Pricing"
+  description="Fictional pricing for Human as a Service: on-demand, reserved and spot meat, plans, add-ons and an interactive cost calculator. No payment is ever taken."
+  eyebrow="PRICING // ALL PRICES FICTIONAL"
+  heading="Pay for the hours your human claims to be working."
+  lede="Simple, transparent per-hour pricing, then several pages of exceptions. No payment is required, accepted or possible."
+>
+  <section class="wrap py-16">
+    <SectionHead num="01" label="Plans" title="Platform plans." />
+    <div class="grid gap-6 md:grid-cols-3">
+      {plans.map((p) => (
+        <article class:list={['panel flex flex-col', p.id === 'professional' && 'shadow-[6px_6px_0_var(--mp-border)]']}>
+          <div class:list={['panel-head', p.id === 'professional' && '!bg-accent !text-on-accent']}>
+            <span>{p.name}</span>
+            {p.id === 'professional' && <span>Most chosen</span>}
+          </div>
+          <div class="flex flex-1 flex-col p-6">
+            <p class="font-display text-3xl font-bold">{p.feeLabel}</p>
+            <ul class="mt-6 flex-1 space-y-2.5">
+              {p.features.map((f) => (
+                <li class="flex gap-2 text-sm">
+                  <Check class="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+            <a
+              href={url(p.id === 'enterprise' ? '/about#contact' : '/console#provision')}
+              class:list={['btn mt-8', p.id === 'professional' && 'btn-primary']}
+            >
+              {p.cta}
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+    <p class="mt-4 font-mono text-xs text-ink-2">
+      All prices are fictional. Enterprise "custom pricing" uses an indicative $4,999/month in the calculator below.
+    </p>
+  </section>
+
+  <section class="border-y-2 border-line bg-surface">
+    <div class="wrap py-16">
+      <SectionHead num="02" label="Pricing models" title="Commitment issues, priced in." />
+      <div class="grid gap-px border-2 border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        {models.map((m) => (
+          <div class="bg-surface p-6">
+            <p class="label">{m.id === 'byoh' ? 'platform fee only' : `multiplier ×${m.multiplier}`}</p>
+            <h3 class="mt-2 text-2xl">{m.name}</h3>
+            <p class="mt-2 text-sm text-ink-2">{m.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap py-16" id="calculator">
+    <SectionHead num="03" label="Calculator" title="Estimate your meat bill.">
+      <p class="mt-4 text-ink-2">
+        compute = hourly price × instances × hours/day × days/month × pricing model × region. Then add-ons, then the platform fee.
+      </p>
+    </SectionHead>
+    <PricingCalculator client:visible />
+  </section>
+
+  <section class="wrap grid gap-10 pb-16 lg:grid-cols-2">
+    <div>
+      <h2 class="text-3xl">On-demand rates</h2>
+      <div class="table-wrap mt-5">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th scope="col">Instance</th>
+              <th scope="col">Name</th>
+              <th scope="col" class="text-right">
+                Per hour
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {instances.map((i) => (
+              <tr>
+                <td class="font-mono text-sm">
+                  <a href={url(`/instances/${i.id}`)} class="underline">
+                    {i.id}
+                  </a>
+                </td>
+                <td>{i.name}</td>
+                <td class="text-right font-mono">{formatPrice(i.hourlyPrice)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="space-y-10">
+      <div>
+        <h2 class="text-3xl">Regional multipliers</h2>
+        <div class="table-wrap mt-5">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th scope="col">Region</th>
+                <th scope="col">Location</th>
+                <th scope="col" class="text-right">
+                  Multiplier
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {regions.map((r) => (
+                <tr>
+                  <td class="font-mono text-sm">{r.id}</td>
+                  <td>
+                    {r.name}
+                    {r.status !== 'available' && <span class="tag ml-2">{r.status}</span>}
+                  </td>
+                  <td class="text-right font-mono">×{r.priceMultiplier}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h2 class="text-3xl">Add-ons</h2>
+        <ul class="mt-5 space-y-3">
+          {addons.map((a) => (
+            <li class="panel flex items-start justify-between gap-4 p-4">
+              <span>
+                <span class="block font-semibold">{a.name}</span>
+                <span class="text-sm text-ink-2">{a.description}</span>
+              </span>
+              <span class="whitespace-nowrap font-mono text-sm">
+                ${a.price}/{a.unit === 'per-instance-day' ? 'day' : 'mo'}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+</PageLayout>

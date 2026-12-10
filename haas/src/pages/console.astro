@@ -1,0 +1,20 @@
+---
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import ConsoleApp from '~/components/console/ConsoleApp.vue';
+---
+
+<BaseLayout
+  title="Console"
+  description="The MeatProxy Console: provision fictional humans, operate meat clusters, read activity logs and run meatctl in a browser terminal. Runs entirely in your browser."
+  bare
+>
+  <h1 class="sr-only">MeatProxy Console</h1>
+  <ConsoleApp client:only="vue">
+    <div slot="fallback" class="wrap py-24 font-mono text-sm text-ink-2" role="status">
+      Locating available meat...
+    </div>
+  </ConsoleApp>
+  <noscript>
+    <p class="wrap py-24 font-mono">The console is a browser simulation and needs JavaScript. The humans also need coffee.</p>
+  </noscript>
+</BaseLayout>

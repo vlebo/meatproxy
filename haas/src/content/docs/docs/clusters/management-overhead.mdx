@@ -1,0 +1,96 @@
+---
+title: Management overhead
+description: How communication paths grow with cluster size, the overhead formula MeatProxy uses, and how to size clusters and control planes.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every pair of instances in a cluster is a potential communication path. Paths must be maintained: through meetings, messages, status updates and the occasional misunderstanding that needs a meeting of its own. **Management overhead** is the share of a cluster's time spent maintaining those paths instead of processing workloads.
+
+## Communication paths
+
+In a cluster of `n` instances, the number of pairwise communication paths is:
+
+```text
+paths(n) = n(n - 1) / 2
+```
+
+Paths grow quadratically while capacity grows linearly. A cluster of 3 has 3 paths. A cluster of 10 has 45. A cluster of 100 has 4,950, which is the point at which most organisations introduce a reorg.
+
+## Overhead formula
+
+MeatProxy estimates overhead as the share of total effort spent on paths, assuming each instance contributes 3 units of productive work:
+
+```text
+overhead(n) = paths(n) / (paths(n) + 3n)     for n > 1
+overhead(1) = 0
+```
+
+The result is expressed as a percentage, rounded, and capped at 95%. It simplifies to `(n - 1) / (n + 5)`.
+
+| Cluster size | Paths | Overhead |
+| --- | --- | --- |
+| 1 | 0 | 0% |
+| 2 | 1 | 14% |
+| 3 | 3 | 25% |
+| 4 | 6 | 33% |
+| 5 | 10 | 40% |
+| 6 | 15 | 45% |
+| 8 | 28 | 54% |
+| 10 | 45 | 60% |
+| 20 | 190 | 76% |
+| 50 | 1,225 | 89% |
+| 100 | 4,950 | 94% |
+
+The cap of 95% exists because some work always gets done. Usually by one person, late on a Thursday.
+
+<Aside type="note">
+A single instance has zero overhead. It also has zero redundancy, no code review and nobody to cover its holiday. Overhead is the price of resilience; the goal is to pay it deliberately.
+</Aside>
+
+## Effective capacity
+
+Effective capacity is raw capacity multiplied by `1 - overhead`:
+
+| Cluster size | Raw capacity (instance units) | Effective capacity |
+| --- | --- | --- |
+| 1 | 1 | 1.00 |
+| 3 | 3 | 2.25 |
+| 5 | 5 | 3.00 |
+| 6 | 6 | 3.30 |
+| 10 | 10 | 4.00 |
+| 20 | 20 | 4.80 |
+| 100 | 100 | 6.00 |
+
+Effective capacity keeps rising, but slowly. Doubling a cluster from 10 to 20 adds 0.8 instances of effective capacity at the cost of 10 instances of salary. This is why [autoscaling](/docs/clusters/autoscaling/) logs a warning on every scale-out.
+
+## The control plane
+
+Overhead can be reduced by introducing hierarchy. Instead of every instance talking to every other instance, instances talk to a management instance, which talks to other management instances. This replaces `n(n - 1) / 2` paths with roughly `n` paths plus the control plane's own coordination.
+
+The control plane has costs of its own:
+
+- Management-optimized instances are expensive. `h5.executive` is $999.99 per hour.
+- Management instances may generate workloads without consuming them.
+- Each additional layer adds latency. A request that passes through three layers of management is summarised three times. See [Biological networking](/docs/networking/biological-networking/).
+- The control plane tends to grow. Management instances under load generate additional meetings, which require additional coordination, which justifies additional management.
+
+### Control plane sizing
+
+| Data plane size | Suggested control plane | Notes |
+| --- | --- | --- |
+| 1–5 | None | Self-organising. Overhead is acceptable |
+| 6–8 | 1 | The classic team size |
+| 9–30 | 1 per 6–8 instances, plus 1 | Two layers |
+| 30+ | Split into independent clusters | Minimise cross-cluster paths |
+
+A control plane larger than its data plane is a supported configuration. It is reported on the [status page](/status) as normal operation.
+
+## Reducing overhead without hierarchy
+
+- **Smaller clusters with clear interfaces.** Clusters that interact through a documented interface need far fewer paths than one large cluster.
+- **Asynchronous communication.** Written updates serve many paths at once without blocking anyone.
+- **Fewer meetings.** See [Meeting protocol](/docs/networking/meeting-protocol/).
+- **Shared documentation.** Every question answered in a document is a path that does not need to be maintained in person.

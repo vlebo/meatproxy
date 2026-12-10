@@ -1,0 +1,25 @@
+---
+import { announcements } from '~/data/site';
+---
+
+<div class="border-b-2 border-line bg-ink text-bg" role="region" aria-label="Announcement">
+  <div class="wrap flex h-8 items-center gap-3 font-mono text-xs">
+    <span class="hidden flex-none bg-accent px-1.5 font-bold text-on-accent sm:inline">NOTICE</span>
+    <p id="announcement" class="truncate" data-announcements={JSON.stringify(announcements)}>
+      {announcements[0]}
+    </p>
+  </div>
+</div>
+
+<script>
+  // Session-based rotation; the bar has a fixed height so swapping text causes no layout shift. A bundled script (not
+  // is:inline) so the hash-based CSP covers it; the list comes from the data attribute.
+  try {
+    const el = document.getElementById('announcement')!;
+    const announcements: string[] = JSON.parse(el.dataset.announcements ?? '[]');
+    const k = 'mp-announcement';
+    const i = (Number(sessionStorage.getItem(k) ?? -1) + 1) % announcements.length;
+    sessionStorage.setItem(k, String(i));
+    if (announcements[i]) el.textContent = announcements[i];
+  } catch {}
+</script>

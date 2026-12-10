@@ -1,0 +1,71 @@
+---
+import { ago } from '../../lib/format';
+import type { ThreadSummary } from '../../lib/types';
+const { threads, showChannel = true } = Astro.props as { threads: ThreadSummary[]; showChannel?: boolean };
+// Signed-in lists carry read state ('unread' is present): only unread threads are bold, like a forum.
+const tracked = (t: ThreadSummary) => 'unread' in t;
+const isUnread = (t: ThreadSummary) => t.new || (t.unread ?? 0) > 0;
+// Members continue where they stopped: the first unread post, or the latest one when all is read.
+const href = (t: ThreadSummary) => `/meatspace/thread/${t.slug}${tracked(t) ? '?unread=1' : ''}`;
+---
+
+<table class="threads">
+  <thead>
+    <tr>
+      <th>Thread</th>
+      {showChannel && <th class="hide-sm">Channel</th>}
+      <th>Replies</th>
+      <th class="hide-sm">Last activity</th>
+    </tr>
+  </thead>
+  <tbody>
+    {threads.map((t) => (
+      <tr>
+        <td class="title">
+          {t.pinned && <span class="tag lime">Pinned</span>} {t.locked && <span class="tag">Locked</span>}
+          <a href={href(t)} class={tracked(t) && !isUnread(t) ? 'read' : undefined}>
+            <strong>{t.title}</strong>
+          </a>
+          {t.new ? (
+            <span class="tag lime">New</span>
+          ) : (
+            (t.unread ?? 0) > 0 && (
+              <a
+                class="tag lime"
+                href={href(t)}
+                aria-label={`${t.unread} new ${t.unread === 1 ? 'reply' : 'replies'}, go to the first`}
+              >
+                {t.unread} new
+              </a>
+            )
+          )}
+          <br />
+          <span class="small muted mono">
+            by {t.author?.username ?? 'Former Human'} · {ago(t.created_at)}
+          </span>
+        </td>
+        {showChannel && (
+          <td class="mono small hide-sm">
+            <a href={`/meatspace/channel/${t.channel.slug}`}>{t.channel.name}</a>
+          </td>
+        )}
+        <td class="mono">{t.reply_count}</td>
+        <td class="mono small hide-sm">{ago(t.last_activity_at)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+<style>
+  .read strong {
+    font-weight: 400;
+  }
+  /* A long title with no spaces may break anywhere, so it can't push the page sideways on a phone. */
+  .title {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 640px) {
+    .hide-sm {
+      display: none;
+    }
+  }
+</style>

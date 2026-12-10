@@ -1,0 +1,78 @@
+---
+import Base from '../../layouts/Base.astro';
+import { LAB_TOOLS } from '../../data/lab';
+---
+
+<Base title="MeatLab" description="Unnecessary tools for unnecessary problems." section="lab">
+  <header class="hero">
+    <p class="label">MEATLAB // QUESTIONABLE EXPERIMENTS CONDUCTED UNDER UNCONTROLLED CONDITIONS</p>
+    <h1>
+      Unnecessary tools for
+      <br />
+      unnecessary problems.
+    </h1>
+    <p class="muted">
+      Six small tools that run entirely in your browser. You don't need an account and nothing you type leaves your machine unless
+      you press share.
+    </p>
+  </header>
+  <ol class="lab-grid">
+    {LAB_TOOLS.map((t, i) => (
+      <li class="panel">
+        <a href={`/lab/${t.slug}`} class="tool">
+          <span class="num mono">EXP-{String(i + 1).padStart(3, '0')}</span>
+          <span class="icon" aria-hidden="true">
+            {t.icon}
+          </span>
+          <strong>{t.name}</strong>
+          <span class="small muted">{t.blurb}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="small muted mono">Lab safety notice: results may contain traces of truth.</p>
+</Base>
+<style>
+  .hero {
+    margin-bottom: 2rem;
+    max-width: 820px;
+  }
+  .lab-grid {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .tool {
+    display: grid;
+    gap: 0.4rem;
+    padding: 1.1rem;
+    text-decoration: none;
+    color: var(--ink);
+    height: 100%;
+    position: relative;
+  }
+  .tool:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .tool:hover .muted {
+    color: inherit;
+  }
+  .num {
+    font-size: 0.7rem;
+    color: var(--ink-2);
+  }
+  .icon {
+    position: absolute;
+    right: 1rem;
+    top: 0.8rem;
+    font: 700 1.6rem var(--f-mono);
+    color: var(--meat-raw);
+  }
+  :global([data-section='lab']) main {
+    background-image: radial-gradient(var(--border-soft) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+</style>

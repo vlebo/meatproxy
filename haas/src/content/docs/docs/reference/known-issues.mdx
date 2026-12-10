@@ -1,0 +1,95 @@
+---
+title: Known issues
+description: Documented limitations of the current release of humanity, with impact and recommended workarounds.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This page lists known issues affecting meat instances. Most are architectural. None are scheduled for a fix: Human 2.0 has been delayed indefinitely due to backward compatibility concerns.
+
+<Aside type="note">
+A known issue is a behaviour that has been reported, reproduced and accepted. Including an issue on this page does not imply it is a defect. Several of them are the reason the platform works at all.
+</Aside>
+
+## Summary
+
+| Issue | Area | Workaround available |
+| --- | --- | --- |
+| Humans cannot be reliably restarted using Ctrl+Alt+Delete | Lifecycle | Yes |
+| Memory consistency is eventual and highly selective | Memory | Partial |
+| Horizontal scaling introduces communication overhead | Clusters | Partial |
+| Some instances become unresponsive before their first coffee | Caffeine | Yes |
+| Management instances may generate workloads without consuming them | Control plane | No |
+| Monday compatibility remains experimental | Scheduling | No |
+| Friday afternoon performance is not covered by the SLA | SLA | No |
+| Humans may refuse requests that are not in their job description | Policy | Yes |
+| The biological clock cannot be synchronized using NTP | Time | No |
+| Firmware upgrades may require therapy | Maintenance | Yes |
+
+## Details
+
+### Humans cannot be reliably restarted using Ctrl+Alt+Delete
+
+Keyboard interrupts are not delivered to the instance. Pressing the key combination on the instance's laptop restarts the laptop, which delays the instance further.
+
+**Workaround:** Use the **Reboot** action in the console, which returns the instance to `provisioning` for two ticks and reduces stress by 30%. For a more complete restart, send the instance on holiday for 24 ticks. See [Sleep and maintenance](/docs/human-compute/sleep-and-maintenance/).
+
+### Memory consistency is eventual and highly selective
+
+Two instances that attended the same meeting may hold different, sincere and incompatible memories of what was agreed. Consistency is eventually reached, typically after the deadline. Some events, such as a mistake in a production deploy, are retained indefinitely. Others, such as the agreed action items, are not retained at all.
+
+**Workaround:** Write decisions down during the meeting and share them before the instances disperse. This does not guarantee consistency; it provides a reference point for the disagreement.
+
+### Horizontal scaling introduces communication overhead
+
+Adding instances to a cluster grows communication paths as `n(n - 1) / 2`. A cluster of 10 spends an estimated 60% of its effort on coordination.
+
+**Workaround:** Keep clusters small and interfaces explicit. See [Management overhead](/docs/clusters/management-overhead/).
+
+### Some instances become unresponsive before their first coffee
+
+Instances with caffeine enabled may respond slowly or not at all early in the day. When caffeine falls below 10, they block in `awaiting_coffee` and operate at 30% productivity.
+
+**Workaround:** Refuel. Alerting at `caffeine < 20` avoids the blocking state. See [Caffeine management](/docs/human-compute/caffeine-management/).
+
+### Management instances may generate workloads without consuming them
+
+Management-optimized instances produce tasks, meetings and requests for status updates for other instances. They have low base productivity (`h5.executive` is 20) and high meeting susceptibility, so the work they create is processed by the data plane. Under load, they generate additional meetings.
+
+**Workaround:** None at the platform level. Keep the control plane smaller than the data plane. Do not autoscale management clusters.
+
+### Monday compatibility remains experimental
+
+Instances initialise slowly on Mondays. The Monday Initialization service on the [status page](/status) reports 38.6% uptime over 90 days and is under investigation. A weekly incident is opened at 09:00 and postponed at 17:00.
+
+**Workaround:** None. Avoid scheduling launches, migrations or difficult conversations on Mondays.
+
+### Friday afternoon performance is not covered by the SLA
+
+Productivity declines through Friday afternoon. The Friday Productivity service reports a partial outage with capacity loss expected after 14:00. Friday afternoons are excluded from the [SLA](/docs/reference/sla/).
+
+**Workaround:** None. Do not deploy on Friday afternoons. This advice predates MeatProxy and will outlast it.
+
+### Humans may refuse requests that are not in their job description
+
+Instances evaluate incoming requests against their understanding of their role and may decline those outside it. The API represents this as `403 Forbidden` (not in human's job description). Each instance type also lists unsupported workloads, such as frontend CSS for `h3.devops` or implementation for `h5.executive`.
+
+**Workaround:** Route requests to an instance type that supports them. Alternatively, update the job description, which is a negotiation rather than a configuration change.
+
+### The biological clock cannot be synchronized using NTP
+
+Instances keep their own time. Clocks drift with travel, daylight saving changes, newborns and late-night releases. There is no supported protocol for synchronising them, and attempts to do so with a 07:00 meeting produce stress rather than alignment.
+
+**Workaround:** None. Schedule cross-region work in overlapping hours and accept that every instance's 09:00 is different. See [Regional connectivity](/docs/networking/regional-connectivity/).
+
+### Firmware upgrades may require therapy
+
+Significant changes to an instance's environment, such as a reorg, a new manager, a return-to-office policy or a third rebrand, are applied as firmware upgrades. They may leave the instance in an inconsistent state that is not visible in metrics. Rollbacks are not supported.
+
+**Workaround:** Provide support, time and the Emotional Support Add-on ($99 per instance per month): a colleague who asks "how are you?" and waits for the answer. Real support from qualified professionals is not an add-on and should never be priced as one.
+
+## Reporting a new issue
+
+Before reporting, check whether the behaviour is documented in [Instance lifecycle](/docs/human-compute/instance-lifecycle/) or [Troubleshooting](/docs/operations/troubleshooting/). If it is not, it is probably a new feature of humanity. Run `fortune` in the [terminal](/terminal) for a suitable explanation in the meantime.

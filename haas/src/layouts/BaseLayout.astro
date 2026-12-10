@@ -1,0 +1,95 @@
+---
+import { url } from '~/lib/url';
+import '~/styles/global.css';
+import Announcement from '~/components/layout/Announcement.astro';
+import Header from '~/components/layout/Header.astro';
+import Footer from '~/components/layout/Footer.astro';
+import { site } from '~/data/site';
+
+interface Props {
+  title: string;
+  description: string;
+  /** Full-bleed app pages (console) skip the marketing footer */
+  bare?: boolean;
+  noindex?: boolean | undefined;
+}
+
+const { title, description, bare = false, noindex = false } = Astro.props;
+const fullTitle = title === site.name ? `${site.name} — The cloud was a mistake. Return to meat.` : `${title} — ${site.name}`;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL(url('/og-image.png'), Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="sitemap" href={url('/sitemap-index.xml')} />
+    <link rel="alternate" type="application/rss+xml" title="MeatProxy status" href={url('/status/rss.xml')} />
+    <meta name="theme-color" content="#EAE6DA" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="THE CLOUD WAS A MISTAKE. RETURN TO MEAT. meatproxy.space" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <script is:inline src={url('/theme-init.js')}></script>
+  </head>
+  <body class="flex min-h-screen flex-col text-ink antialiased">
+    <a href="#main" class="sr-only-focusable fixed left-2 top-2 z-50 bg-accent px-3 py-2 font-mono text-on-accent">
+      Skip to content
+    </a>
+    <Announcement />
+    <Header />
+    <main id="main" class="flex-1">
+      <slot />
+    </main>
+    {!bare && <Footer />}
+
+    <script>
+      console.log(
+        '%cMEATPROXY BIOLOGICAL INFRASTRUCTURE%c\n\nWARNING:\nYou appear to be a developer.\n\nHave you considered going outside?',
+        'font: bold 14px monospace; background:#D6F451; color:#20211E; padding:4px 8px',
+        'font: 12px monospace',
+      );
+
+      // Konami code: temporary CRT mode (not persisted). Press Escape or reload to exit.
+      const code = [
+        'ArrowUp',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowLeft',
+        'ArrowRight',
+        'b',
+        'a',
+      ];
+      let pos = 0;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') document.documentElement.classList.remove('crt');
+        pos = e.key === code[pos] || e.key.toLowerCase() === code[pos] ? pos + 1 : e.key === code[0] ? 1 : 0;
+        if (pos === code.length) {
+          pos = 0;
+          document.documentElement.classList.toggle('crt');
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,215 @@
+---
+title: API reference
+description: Endpoint-by-endpoint reference for the MeatProxy REST API v1, including parameters, request bodies, responses and errors.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This reference documents every endpoint of the MeatProxy API v1. For conventions shared by all endpoints (CORS, rate limits, body limits, error shape), see [REST API](/docs/developer-tools/rest-api/). The machine-readable OpenAPI 3.1 document is at `https://meatproxy.space/api/v1/openapi.json`, and every endpoint can be called from the [API playground](/playground).
+
+<Aside type="note">
+All data is fictional. All responses include `"simulated": true`. Nothing is persisted.
+</Aside>
+
+## Platform
+
+### GET /api/v1
+
+Returns API metadata: `name`, `version` (`0.0.1`), `description`, links to `documentation` and `openapi`, and the list of `endpoints`.
+
+### GET /api/v1/health
+
+```json
+{
+  "status": "ok",
+  "humans": "mostly",
+  "caffeine": "insufficient",
+  "uptime_seconds": 86400,
+  "simulated": true
+}
+```
+
+`uptime_seconds` counts from the last server start. `humans` is always `mostly`.
+
+### GET /api/v1/status
+
+Returns the simulated status of platform services and the five most recent incidents.
+
+| Field | Description |
+| --- | --- |
+| `overall` | Always `Some humans operational` |
+| `services` | Array of `id`, `name`, `status`, `uptime90`, optional `note`, and `status_label` |
+| `incidents` | Up to five incidents, each with `id`, `title`, `impact`, `services` and `updates` |
+
+Service statuses include `operational`, `degraded`, `partial`, `major`, `meeting`, `investigating`, `coffee` and `leave`. The human-readable version is on the [status page](/status).
+
+### GET /api/v1/openapi.json
+
+Returns the OpenAPI 3.1 document. Cacheable for 300 seconds.
+
+## Catalog
+
+### GET /api/v1/instances
+
+Returns all instance types.
+
+| Query parameter | Description |
+| --- | --- |
+| `family` | Optional. One of `general`, `compute`, `memory`, `caffeine`, `management`, `legacy`, `creative`, `spot` |
+
+```bash
+curl -s 'https://meatproxy.space/api/v1/instances?family=compute'
+```
+
+```json
+{
+  "data": [
+    { "id": "h3.compute", "name": "Senior Engineer", "family": "compute", "hourlyPrice": 99.99, "...": "..." },
+    { "id": "h3.devops", "name": "DevOps Engineer", "family": "compute", "hourlyPrice": 149.99, "...": "..." }
+  ],
+  "count": 2,
+  "simulated": true
+}
+```
+
+An unknown family returns `400` with `details.allowed` listing the valid families.
+
+Each instance object has: `id`, `name`, `family`, `description`, `hourlyPrice`, `cores`, `memoryRating`, `contextRetention`, `productivity`, `caffeineCupsPerDay`, `meetingSusceptibility`, `hallucinationRate`, `mobility`, `typicalUptime`, `maintenance`, `peakProductivity`, `nativeInterfaces`, `cooling`, `recommendedWorkloads`, `unsupportedWorkloads`, `regions`, `knownLimitations`, `os`, `availability` and, for some types, `featured`.
+
+### GET /api/v1/instances/`{type}`
+
+Returns one instance type as `data`. Unknown types return `404`:
+
+```json
+{
+  "error": {
+    "status": 404,
+    "code": "Not Found",
+    "meaning": "Human went for coffee",
+    "message": "Instance type \"h9.wizard\" not found."
+  },
+  "simulated": true
+}
+```
+
+### GET /api/v1/regions
+
+Returns all nine regions as `data` with `count`. Each region has `id`, `name`, `location`, `status` (`available`, `seasonal` or `planned`), `zones`, `priceMultiplier`, `operatingHours`, `coffee`, `latency`, `productivity` and `limitations`. See [Regions](/docs/reference/regions/).
+
+### GET /api/v1/pricing
+
+| Field | Description |
+| --- | --- |
+| `currency` | `USD` |
+| `fictional` | `true` |
+| `instances` | Array of `id`, `name`, `hourly_price` |
+| `pricing_models` | Array of `id`, `name`, `multiplier`, `description` |
+| `region_multipliers` | Object mapping region id to multiplier |
+| `addons` | Array of `id`, `name`, `price`, `unit`, `description` |
+| `plans` | Array of `id`, `name`, `monthlyFee`, `feeLabel`, `features`, `cta` |
+
+See [Pricing](/docs/reference/pricing/).
+
+### GET /api/v1/benchmarks
+
+Returns MeatBench v1.0 results: `benchmark`, `fictional`, `categories` (15 categories with `id`, `name`, `group`) and `results`, sorted by `overall` descending. Each result has `competitor`, `name`, `overall` and per-category `scores`. Rendered at [MeatBench](/benchmarks).
+
+## Humans
+
+All human endpoints are `POST` and require `Content-Type: application/json` when a body is sent.
+
+### POST /api/v1/humans
+
+Simulates provisioning. Returns `201 Created`.
+
+**Request body**
+
+| Field | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `instance_type` | string | required | Max 40 characters; must be a known type |
+| `region` | string | `eu-west-pub-1` | Max 40 characters; must be a known, non-planned region |
+| `name` | string | none | 1–60 characters after trimming |
+| `caffeine_enabled` | boolean | `true` | |
+| `meetings_enabled` | boolean | `true` | |
+| `remote_work` | boolean | `false` | |
+| `motivation_source` | string | `undefined` | `financial`, `fear`, `passion`, `coffee`, `mortgage`, `spite`, `undefined` |
+
+Unknown fields are rejected with `400`.
+
+**Response**
+
+| Field | Description |
+| --- | --- |
+| `id` | `meat_` plus 5 hex characters |
+| `name` | The requested name, or `null` |
+| `instance_type`, `region` | Echoed from the request |
+| `status` | `procrastinating`, `provisioning`, `awaiting_coffee` or `running` |
+| `availability` | `now`, `after_coffee`, `after_lunch`, `after_this_meeting` or `monday` |
+| `estimated_ready_at` | Always `maybe_tomorrow` |
+| `caffeine_level` | 0–59 if caffeine is enabled, otherwise 0 |
+| `motivation` | The motivation source, or `null` if `undefined` |
+| `meetings_enabled`, `remote_work` | Echoed |
+| `complaints` | One complaint |
+| `persisted` | Always `false` |
+
+**Errors:** `400` validation, `403` planned region, `404` unknown type or region, `413`, `415`, `429`.
+
+### POST /api/v1/humans/`{id}`/coffee
+
+`id` must match `^meat_[0-9a-f]{5}$`, otherwise `400`. The id is not looked up.
+
+| Field | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `cups` | integer | 1 | 1–10 |
+| `type` | string | `filter` | `espresso`, `filter`, `decaf`, `tea` |
+
+Returns `200` with `id`, `action`, `result` (`Human reluctantly complied`), `caffeine_level`, `jitter`, `note` and `simulated`. `caffeine_level` is `min(100, 12 + cups × 30 | 20 | 2)` for espresso, filter and decaf respectively; `jitter` is `true` above 90. `type: "tea"` returns `418 I'm a teapot`.
+
+### POST /api/v1/humans/`{id}`/sleep
+
+| Field | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `hours` | number | 8 | 0.25–16 |
+
+Returns `202 Accepted` with `result` (`Human said they'll look into it`), `maintenance_hours` and `dreams` (`possible` at 6 hours or more, else `unlikely`).
+
+### POST /api/v1/humans/`{id}`/meeting
+
+| Field | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `topic` | string | `Sync` | Max 120 characters |
+| `minutes` | integer | 60 | 5–480 |
+
+Returns `200` with `topic`, `minutes`, `productivity_impact` (for example `-84%` for 60 minutes), `follow_up_meeting_scheduled` (`true` at 30 minutes or more) and `outcome` (`This could have been an email.`).
+
+Any other action name returns `404`: `Unknown action "…". Supported: coffee, sleep, meeting.`
+
+## Fun
+
+### GET /api/v1/errors/`{code}`
+
+Returns the description of a status code from the [error code table](/docs/operations/error-codes/):
+
+```json
+{
+  "data": {
+    "code": 418,
+    "http": "I'm a teapot",
+    "meaning": "Human prefers tea",
+    "detail": "Returned when refuelling a tea-preferring instance with coffee."
+  },
+  "simulated": true
+}
+```
+
+A code that is not three digits returns `400`. A three-digit code without a description returns `404`.
+
+### GET /api/v1/fortune
+
+```json
+{ "fortune": "It's probably DNS.", "simulated": true }
+```
+
+Returns one of fifteen corporate excuses at random.

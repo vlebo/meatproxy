@@ -1,0 +1,60 @@
+---
+import MeatspaceNav from '../../components/community/MeatspaceNav.astro';
+import Base from '../../layouts/Base.astro';
+import { api } from '../../lib/api';
+import type { Channel } from '../../lib/types';
+const me = Astro.locals.me;
+if (!me.authenticated) return Astro.redirect(`/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`);
+const channels = await api<Channel[]>(Astro, '/channels');
+const pre = Astro.url.searchParams.get('channel') ?? '';
+---
+
+<Base title="New thread" noindex section="meatspace">
+  <div class="grid-nav">
+    <MeatspaceNav />
+    <div style="max-width:820px;min-width:0">
+      <p class="label">
+        <a href="/meatspace">Meatspace</a> / new transmission
+      </p>
+      <h1>Start a discussion</h1>
+      {!me.verified && <p class="tag warn">Verify your email before posting.</p>}
+      <form method="post" data-api="/threads" data-method="POST" data-redirect="/meatspace/thread/{slug}" class="panel">
+        <div class="body">
+          <div class="field">
+            <label for="n-c">Channel</label>
+            <select id="n-c" name="channel" required>
+              {channels.map((c) => (
+                <option value={c.slug} selected={c.slug === pre}>
+                  {c.name} — {c.description}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div class="field">
+            <label for="n-t">Title</label>
+            <input id="n-t" name="title" type="text" required minlength="3" maxlength="140" />
+          </div>
+          <div class="field">
+            <label for="n-b">Transmission</label>
+            <textarea
+              id="n-b"
+              name="body"
+              data-type="md"
+              required
+              maxlength="20000"
+              rows="12"
+              aria-describedby="n-b-h"
+            ></textarea>
+            <span id="n-b-h" class="hint">
+              Markdown: **bold**, *italic*, `code`, ```code blocks```, &gt; quotes, lists, links. No HTML, no images.
+            </span>
+          </div>
+          <p class="form-error" data-error role="alert"></p>
+          <button class="btn primary" type="submit">
+            Transmit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</Base>

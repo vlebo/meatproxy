@@ -1,0 +1,29 @@
+# Run the production image locally:  docker compose up -d --build  -> http://localhost:4321
+# Production serves HaaS under /haas behind the hosting stack's Caddy (separate repo); there is no standalone proxy.
+name: meatproxy-haas
+
+services:
+  meatproxy-haas:
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-https://meatproxy.space}
+        PUBLIC_SITE_NAME: ${PUBLIC_SITE_NAME:-MeatProxy}
+        PUBLIC_GITHUB_URL: ${PUBLIC_GITHUB_URL:-}
+        BASE_PATH: ${BASE_PATH:-/}
+    image: meatproxy-haas:local
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 4321
+      NODE_ENV: production
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    ports:
+      # Localhost only: a public port would let clients skip the reverse proxy (its body limit) and spoof X-Forwarded-For.
+      - '127.0.0.1:${PUBLISH_PORT:-4321}:4321'
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 10s

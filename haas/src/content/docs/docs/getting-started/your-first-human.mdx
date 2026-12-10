@@ -1,0 +1,85 @@
+---
+title: Your first human
+description: A guided walkthrough of one meat instance, from provisioning through workloads, meetings, lunch, sleep and decommissioning.
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+The [Quickstart](/docs/getting-started/quickstart/) gets an instance running. This guide keeps it running for a simulated working day and explains what you observe along the way. Use the [console](/console), where all of the actions below are available. The terminal supports a subset.
+
+## Choose an instance type
+
+For a first deployment we recommend `h2.standard` (General Purpose Adult). It is the reference human: balanced reasoning, memory and physical interfaces, at $24.99 per hour before regional multipliers. Its known limitations are short and honest:
+
+- Requires lunch.
+- Performance degrades after 15:00.
+
+If you need something cheaper, `h1.micro` (Junior Human) costs $9.99 per hour and asks very good questions. If you need something free, `h1.nano` (Intern) costs $0.00 per hour and is available for the summer. See [Instance families](/docs/human-compute/instance-families/) for the full catalog.
+
+## Configure it
+
+When provisioning in the console you can set:
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Name | Derived from the type, e.g. `general-purpose-adult` | Display name, up to 40 characters |
+| Region | `eu-west-pub-1` | Placement and price multiplier |
+| Replicas | 1 | Up to 10 identical instances in one request |
+| Caffeine | Enabled | Enables refuelling and the `awaiting_coffee` state |
+| Meetings | Enabled | Allows the instance to be invited to meetings |
+| Remote work | Disabled | Logs a `WARN hr` event: human has requested remote work |
+| Motivation source | `undefined` | One of `financial`, `fear`, `passion`, `coffee`, `mortgage`, `spite`, `undefined` |
+| Tags | None | Up to 8 tags, 24 characters each |
+
+Motivation source is recorded for reporting purposes. Like in most organisations, it does not change the instance's actual motivation metric.
+
+## Walk through a day
+
+<Steps>
+
+1. **Provisioning.** The instance starts in `provisioning` for two ticks (ten simulated minutes), then logs `initialized` and enters `running`. Initial metrics are randomised within healthy ranges: caffeine 40–70, motivation 60–90, stress 10–30, energy 70–100.
+
+2. **Assign work.** Choose **Assign workload**. The workload queue rises by 30 points, stress by 6, and motivation drops by 2. While running, the instance works the queue down at a rate proportional to its productivity. Assign three times in quick succession and the queue exceeds 80, at which point the log reports `thermal throttling engaged` and productivity falls by 40%.
+
+3. **Watch caffeine.** Caffeine drops by 2 points per tick while awake. When it falls below 10, the instance enters `awaiting_coffee` and runs at 30% of its normal productivity. Choose **Refuel with coffee** to add 35 points and return it to `running`. See [Caffeine management](/docs/human-compute/caffeine-management/).
+
+4. **Schedule a meeting.** Choose **Schedule meeting**. The instance enters `meeting` for six ticks (30 minutes). The log reports `productivity reduced by 83%`, which is accurate. Each additional meeting the same day costs more motivation than the last. There is a 30% chance a follow-up meeting is mentioned when it ends.
+
+5. **Feed it.** Hunger rises by 1.5 points per tick. Choose **Feed** to start a three-tick lunch maintenance window. When lunch completes, the log warns of a post-lunch dip.
+
+6. **Put it to sleep.** Choose **Put to sleep**. During scheduled maintenance, energy recovers by 6 points per tick and stress falls. Memory also falls by 5 points per tick, which is how humans implement garbage collection. The instance wakes automatically when energy reaches 100. Waking it early with energy below 40 adds stress and the log notes that the instance is grumpy.
+
+7. **Decommission.** When the work is done, choose **Decommission**. This is allowed from every state except `decommissioned`, and it is final.
+
+</Steps>
+
+<Aside type="tip">
+If productivity is low and you are not sure why, check the states first. An instance in `procrastinating` runs at 10% productivity and recovers on its own once motivation returns to 30 or above. Assigning a workload also returns it to `running`, though it is not clear the instance agrees.
+</Aside>
+
+## What can go wrong
+
+If stress reaches 95 while the instance is running, it enters `burned_out`. A burned-out instance produces nothing. If stress stays at or above 90, each tick carries a small chance of a **resignation event**: the instance moves to `resigned`, its workload is dropped and an exit interview is scheduled. Resignation cannot be reversed.
+
+To recover a burned-out instance, put it to sleep or send it on holiday. Rebooting it also works and reduces stress by 30%, though rebooting a person is generally less effective than the console suggests.
+
+See [Instance lifecycle](/docs/human-compute/instance-lifecycle/) for the full transition table.
+
+## Check the bill
+
+In the terminal, run:
+
+```bash
+billing
+```
+
+```text
+Accrued (simulated): $4.17
+Monthly estimate:    $4,198.32
+
+No money has changed hands. Unlike most cloud providers, we consider this a feature.
+```
+
+The monthly estimate assumes 8 hours a day for 21 working days. For an `h2.standard` in `eu-west-pub-1` (multiplier 1.0) that is 168 × $24.99 = $4,198.32. See [Pricing](/docs/reference/pricing/).

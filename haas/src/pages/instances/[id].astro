@@ -1,0 +1,245 @@
+---
+import { BASE, url } from '~/lib/url';
+import type { GetStaticPaths } from 'astro';
+import { Check, X, TriangleAlert } from 'lucide-vue-next';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import InstanceCard from '~/components/marketing/InstanceCard.astro';
+import CodeTabs from '~/components/ui/CodeTabs.astro';
+import { familyName, formatPrice, instances } from '~/data/instances';
+import { regionById } from '~/data/regions';
+import { pricingModels } from '~/data/pricing';
+import type { InstanceType } from '~/types';
+
+export const getStaticPaths = (() =>
+  instances.map((inst) => ({ params: { id: inst.id }, props: { inst } }))) satisfies GetStaticPaths;
+
+const { inst } = Astro.props as { inst: InstanceType };
+const related = [
+  ...instances.filter((i) => i.id !== inst.id && i.family === inst.family),
+  ...instances
+    .filter((i) => i.family !== inst.family)
+    .sort((a, b) => Math.abs(a.hourlyPrice - inst.hourlyPrice) - Math.abs(b.hourlyPrice - inst.hourlyPrice)),
+].slice(0, 3);
+
+const ratings: [string, number][] = [
+  ['Memory', inst.memoryRating],
+  ['Productivity', inst.productivity],
+  ['Meeting susceptibility', inst.meetingSusceptibility],
+  ['Hallucination rate', inst.hallucinationRate],
+];
+
+const specs: [string, string][] = [
+  ['Instance type', inst.id],
+  ['Family', familyName(inst.family)],
+  ['Operating system', inst.os],
+  ['Biological cores', String(inst.cores)],
+  ['Context retention', inst.contextRetention],
+  ['Coffee consumption', `${inst.caffeineCupsPerDay} cups/day`],
+  ['Peak productivity', inst.peakProductivity],
+  ['Typical uptime', inst.typicalUptime],
+  ['Maintenance', inst.maintenance],
+  ['Physical mobility', inst.mobility],
+  ['Native interfaces', inst.nativeInterfaces.join(', ')],
+  ['Cooling', inst.cooling],
+];
+
+const region = inst.regions[0] ?? 'eu-west-pub-1';
+const deploy = [
+  { label: 'MeatCTL', code: `$ meatctl instances provision ${inst.id} --region ${region}` },
+  {
+    label: 'cURL',
+    code: `curl -X POST ${new URL(Astro.site!).origin}${BASE}/api/v1/humans \\
+  -H "Content-Type: application/json" \\
+  -d '{"instance_type": "${inst.id}", "region": "${region}"}'`,
+  },
+  {
+    label: 'Terraform',
+    code: `# Fictional provider preview
+resource "meatproxy_human" "this" {
+  instance_type = "${inst.id}"
+  region        = "${region}"
+}`,
+  },
+];
+const avail = { available: 'bg-ok', limited: 'bg-warn', waitlist: 'bg-err' }[inst.availability];
+---
+
+<BaseLayout
+  title={`${inst.id} ${inst.name}`}
+  description={`${inst.name} (${inst.id}): ${inst.description} Fictional instance specification.`}
+>
+  <section class="border-b-2 border-line">
+    <div class="wrap py-12 md:py-16">
+      <nav aria-label="Breadcrumb" class="font-mono text-xs text-ink-2">
+        <a href={url('/instances')} class="underline">
+          Instances
+        </a>{' '}
+        / <span aria-current="page">{inst.id}</span>
+      </nav>
+      <div class="mt-6 grid gap-10 lg:grid-cols-[1.4fr_1fr]">
+        <div>
+          <p class="label flex items-center gap-2">
+            {familyName(inst.family)} · <span class:list={['dot', avail]}></span>
+            {inst.availability}
+          </p>
+          <h1 class="mt-3 text-[clamp(2.5rem,6vw,5rem)]">{inst.name}</h1>
+          <p class="mt-2 font-mono text-lg">{inst.id}</p>
+          <p class="mt-6 max-w-2xl text-lg text-ink-2">{inst.description}</p>
+          <p class="mt-6 inline-block border-2 border-line bg-ink px-3 py-1 font-mono text-sm text-bg">OS: {inst.os}</p>
+        </div>
+        <aside class="panel self-start" aria-label="Pricing">
+          <div class="panel-head">
+            <span>On-demand price</span>
+            <span>Fictional</span>
+          </div>
+          <div class="p-6">
+            <p>
+              <span class="font-display text-5xl font-bold">{formatPrice(inst.hourlyPrice)}</span>
+              <span class="font-mono text-ink-2">/hr</span>
+            </p>
+            <table class="mt-5 w-full font-mono text-sm">
+              <caption class="sr-only">Price by pricing model</caption>
+              <tbody>
+                {pricingModels.map((m) => (
+                  <tr class="border-t border-line/30">
+                    <th scope="row" class="py-1.5 text-left font-normal text-ink-2">
+                      {m.name}
+                    </th>
+                    <td class="py-1.5 text-right">{formatPrice(inst.hourlyPrice * m.multiplier)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div class="mt-6 grid gap-3">
+              <a href={url(`/console?type=${inst.id}#provision`)} class="btn btn-primary">
+                Provision {inst.id}
+              </a>
+              <a href={url(`/pricing?instance=${inst.id}#calculator`)} class="btn">
+                Estimate cost
+              </a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap grid gap-12 py-14 lg:grid-cols-[1.4fr_1fr]">
+    <div class="space-y-12">
+      <section aria-labelledby="specs">
+        <h2 id="specs" class="text-3xl">
+          Specifications
+        </h2>
+        <div class="table-wrap mt-5">
+          <table class="spec-table">
+            <tbody>
+              {specs.map(([k, v]) => (
+                <tr>
+                  <th scope="row" class="w-1/3 font-mono text-xs uppercase text-ink-2">
+                    {k}
+                  </th>
+                  <td>{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <h3 class="mt-8 text-xl">Fictional ratings</h3>
+        <ul class="mt-4 space-y-3">
+          {ratings.map(([k, v]) => (
+            <li class="grid grid-cols-[11rem_1fr_3rem] items-center gap-3 font-mono text-sm">
+              <span class="text-ink-2">{k}</span>
+              <span class="h-3 border-2 border-line" role="img" aria-label={`${k}: ${v} out of 100`}>
+                <span class="block h-full bg-accent" style={`width:${v}%`} />
+              </span>
+              <span class="text-right">{v}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="workloads" class="grid gap-6 md:grid-cols-2">
+        <h2 id="workloads" class="sr-only">
+          Workloads
+        </h2>
+        <div class="panel">
+          <div class="panel-head">Supported workloads</div>
+          <ul class="space-y-2 p-5">
+            {inst.recommendedWorkloads.map((w) => (
+              <li class="flex gap-2">
+                <Check class="mt-0.5 h-4 w-4 flex-none text-ok" aria-hidden="true" />
+                {w}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="panel">
+          <div class="panel-head">Unsupported workloads</div>
+          <ul class="space-y-2 p-5">
+            {inst.unsupportedWorkloads.map((w) => (
+              <li class="flex gap-2">
+                <X class="mt-0.5 h-4 w-4 flex-none text-err" aria-hidden="true" />
+                {w}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="issues">
+        <h2 id="issues" class="text-3xl">
+          Known issues
+        </h2>
+        <ul class="mt-5 space-y-3">
+          {inst.knownLimitations.map((k) => (
+            <li class="flex gap-3 border-l-4 border-warn bg-surface p-4">
+              <TriangleAlert class="h-5 w-5 flex-none" aria-hidden="true" />
+              {k}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="deploy">
+        <h2 id="deploy" class="text-3xl">
+          Deploy
+        </h2>
+        <div class="mt-5">
+          <CodeTabs id="deploy-tabs" tabs={deploy} />
+        </div>
+      </section>
+    </div>
+
+    <aside class="space-y-8">
+      <section class="panel" aria-labelledby="regions">
+        <h2 id="regions" class="panel-head">
+          Regional availability
+        </h2>
+        <ul class="divide-y divide-line/30">
+          {inst.regions.map((r) => {
+            const reg = regionById(r);
+            return (
+              <li class="flex items-center justify-between gap-3 px-4 py-2.5">
+                <span>
+                  <span class="block font-mono text-sm">{r}</span>
+                  <span class="text-xs text-ink-2">{reg?.name}</span>
+                </span>
+                <span class="font-mono text-xs">×{reg?.priceMultiplier}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      <section aria-labelledby="related">
+        <h2 id="related" class="label mb-4">
+          Related instances
+        </h2>
+        <div class="grid gap-5">
+          {related.map((r) => (
+            <InstanceCard inst={r} />
+          ))}
+        </div>
+      </section>
+    </aside>
+  </div>
+</BaseLayout>

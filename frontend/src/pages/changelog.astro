@@ -1,0 +1,50 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { RELEASES } from '../data/changelog';
+const human = [
+  ['v1.0', ['Introduced consciousness.', 'Added physical movement.', 'Known issue: Mortality.']],
+  ['v1.1', ['Added agriculture.', 'Introduced persistent food storage.', 'Increased infrastructure density.']],
+  ['v1.5', ['Added written communication.', 'Introduced documentation.', 'Known issue: Nobody reads documentation.']],
+  ['v1.8', ['Introduced industrial automation.', 'Added management layers.', 'Increased workload throughput.']],
+  ['v1.9', ['Added Internet connectivity.', 'Introduced remote communication.', 'Increased distraction surface area.']],
+  ['v1.9.9', ['Added social media.', 'Introduced asynchronous outrage.', 'Reduced attention span.']],
+  ['v2.0', ['Delayed indefinitely due to backward compatibility concerns.']],
+] as const;
+---
+
+<Prose
+  title="Changelog"
+  kicker="CHANGELOG // TWO SEPARATE HISTORIES"
+  description="Real MeatProxy releases and the fictional release history of humanity."
+>
+  <h2>MeatProxy application</h2>
+  <p class="small muted">
+    Actual releases of this website. <a href="/changelog.xml">RSS</a>
+  </p>
+  {RELEASES.map((r) => (
+    <>
+      <h3 class="mono">
+        {r.v} <span class="small muted">({r.date})</span>
+      </h3>
+      <ul>
+        {r.notes.map((n) => (
+          <li>{n}</li>
+        ))}
+      </ul>
+    </>
+  ))}
+  <hr />
+  <h2>
+    Humanity firmware <span class="tag fiction">fiction</span>
+  </h2>
+  {human.map(([v, notes]) => (
+    <>
+      <h3 class="mono">Human {v}</h3>
+      <ul>
+        {notes.map((n) => (
+          <li>{n}</li>
+        ))}
+      </ul>
+    </>
+  ))}
+</Prose>

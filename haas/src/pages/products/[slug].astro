@@ -1,0 +1,58 @@
+---
+import { url } from '~/lib/url';
+import type { GetStaticPaths } from 'astro';
+import PageLayout from '~/layouts/PageLayout.astro';
+import InstanceCard from '~/components/marketing/InstanceCard.astro';
+import { instances } from '~/data/instances';
+import { products, type Product } from '~/data/products';
+
+export const getStaticPaths = (() => products.map((p) => ({ params: { slug: p.slug }, props: { p } }))) satisfies GetStaticPaths;
+const { p } = Astro.props as { p: Product };
+const related = p.instanceIds.map((id) => instances.find((i) => i.id === id)!).filter(Boolean);
+---
+
+<PageLayout title={p.name} description={`${p.name}: ${p.lede}`} eyebrow={p.eyebrow} heading={p.heading} lede={p.lede}>
+  <div slot="hero" class="mt-8 flex flex-wrap gap-4">
+    <a href={url('/console#provision')} class="btn btn-primary">
+      Provision Meat
+    </a>
+    <a href={p.docs} class="btn">
+      Documentation
+    </a>
+  </div>
+
+  <section class="wrap grid gap-12 py-16 lg:grid-cols-[1.4fr_1fr]">
+    <ul class="grid border-l-2 border-t-2 border-line sm:grid-cols-2">
+      {p.points.map(([t, d]) => (
+        <li class="border-b-2 border-r-2 border-line bg-surface p-6">
+          <h2 class="text-xl">{t}</h2>
+          <p class="mt-2 text-sm text-ink-2">{d}</p>
+        </li>
+      ))}
+    </ul>
+    <div class="table-wrap self-start">
+      <table class="spec-table">
+        <caption class="panel-head w-full text-left">Specifications</caption>
+        <tbody>
+          {p.specs.map(([k, v]) => (
+            <tr>
+              <th scope="row" class="font-mono text-xs uppercase text-ink-2">
+                {k}
+              </th>
+              <td>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="wrap pb-8">
+    <h2 class="text-3xl">Recommended instances</h2>
+    <div class="mt-6 grid gap-6 md:grid-cols-3">
+      {related.map((i) => (
+        <InstanceCard inst={i} />
+      ))}
+    </div>
+  </section>
+</PageLayout>

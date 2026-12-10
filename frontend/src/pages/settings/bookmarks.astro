@@ -1,0 +1,23 @@
+---
+import Settings from '../../layouts/Settings.astro';
+import ThreadTable from '../../components/community/ThreadTable.astro';
+import Pager from '../../components/ui/Pager.astro';
+import { api } from '../../lib/api';
+import type { Page, ThreadSummary } from '../../lib/types';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Page<ThreadSummary>>(Astro, `/me/bookmarks?page=${page}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+---
+
+<Settings title="Bookmarks">
+  <div class="panel">
+    <div class="body">
+      {data.items.length ? (
+        <ThreadTable threads={data.items} />
+      ) : (
+        <p class="empty">Nothing bookmarked. Your memory is the bookmark.</p>
+      )}
+      <Pager page={data.page} pages={data.pages} />
+    </div>
+  </div>
+</Settings>

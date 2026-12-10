@@ -1,0 +1,126 @@
+---
+title: Meeting protocol
+description: Meetings as synchronous blocking operations, their effect on instance state and productivity, and how to schedule them through the console and API.
+sidebar:
+  order: 3
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+A **meeting** is a synchronous blocking operation. Every participating instance stops processing its own workload, joins a shared session and waits for the operation to complete. The operation completes when its timer expires, regardless of whether anything was decided.
+
+## Semantics
+
+| Property | Value |
+| --- | --- |
+| Blocking | Yes, for every participant |
+| Duration in the console | 6 ticks (30 simulated minutes) |
+| Productivity factor during the meeting | 0.17 |
+| Logged effect | `productivity reduced by 83%` |
+| Motivation cost | 4 × number of meetings already attended today, plus 1.5 per tick |
+| Stress | +0.8 per tick |
+| Energy | -1 per tick |
+| Follow-up probability | 30% on completion |
+
+The motivation cost grows with each meeting. The first meeting of the day costs 4 points up front; the fourth costs 16. The counter resets when the instance wakes from sleep.
+
+While a meeting is in progress, `meetingLoad` is reported as 100. Between meetings it is reported as 15 points per meeting attended today.
+
+## Scheduling a meeting
+
+<Tabs>
+<TabItem label="Console">
+
+Select an instance and choose **Schedule meeting**. Valid source states are `running`, `procrastinating`, `awaiting_coffee` and `lunch`. The instance enters `meeting` and logs:
+
+```text
+WARN meeting calendar invitation detected
+WARN meeting productivity reduced by 83%
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+```bash
+curl -s -X POST https://meatproxy.space/api/v1/humans/meat_8f92a/meeting \
+  -H 'Content-Type: application/json' \
+  -d '{"topic": "Quick sync on the sync", "minutes": 60}'
+```
+
+```json
+{
+  "id": "meat_8f92a",
+  "action": "meeting",
+  "topic": "Quick sync on the sync",
+  "minutes": 60,
+  "productivity_impact": "-84%",
+  "follow_up_meeting_scheduled": true,
+  "outcome": "This could have been an email.",
+  "note": "Stateless simulation: this human was not looked up and nothing was persisted.",
+  "simulated": true
+}
+```
+
+| Field | Type | Default | Constraints |
+| --- | --- | --- | --- |
+| `topic` | string | `Sync` | Up to 120 characters |
+| `minutes` | integer | 60 | 5 to 480 |
+
+`productivity_impact` is `-(minutes × 1.4)%`, rounded and capped at 100. `follow_up_meeting_scheduled` is `true` for meetings of 30 minutes or longer. `outcome` is constant.
+
+</TabItem>
+</Tabs>
+
+## Ending a meeting
+
+Meetings end automatically when their timer expires, and the instance returns to `running`. They can also be cancelled:
+
+```text
+INFO meeting meeting cancelled. Morale improved.
+```
+
+Cancelling a meeting restores 8 motivation. It is the only operator action on the platform with no negative side effects, and it is used the least.
+
+## Meeting immunity
+
+Instances provisioned with meetings disabled cannot be scheduled into meetings:
+
+```text
+Meetings are disabled for this instance. Meeting Protection™ is working.
+```
+
+The **Meeting Protection™** add-on ($499 per instance per month) declines calendar invitations that could have been an email. It is priced per instance because meetings are a per-instance cost that is billed to the organiser's calendar and paid for by everyone else's.
+
+## Meeting susceptibility by type
+
+Each instance type has a `meetingSusceptibility` rating from 0 to 100, describing how readily it is drawn into meetings.
+
+| Type | Susceptibility |
+| --- | --- |
+| `h3.memory` | 10 |
+| `h4.legacy` | 15 |
+| `h1.nano` | 20 |
+| `h3.devops` | 30 |
+| `h1.micro` | 35 |
+| `h2.caffeine` | 40 |
+| `h2.creative` | 45 |
+| `h2.standard` | 55 |
+| `h3.compute` | 70 |
+| `h4.architect` | 90 |
+| `h5.consultant` | 95 |
+| `h5.executive` | 100 |
+
+<Aside type="caution">
+Management-optimized instances generate meetings when under load. An `h5.executive` has a meeting throughput of 12 meetings per day, and each of those meetings requires participants from the data plane. Management instances may generate workloads without consuming them.
+</Aside>
+
+## Large meetings
+
+Meeting cost scales with participant count, not duration alone. A 60-minute meeting with eight participants consumes eight instance-hours of compute. An all-hands meeting is a fleet-wide synchronous blocking operation; see incident `inc-2026-030` on the [status page](/status), in which a meeting ended ten minutes early and capacity was not recovered for the rest of the day.
+
+## Best practices
+
+- Prefer asynchronous protocols. A written update is a non-blocking operation.
+- Publish an agenda. Meetings without one cannot be optimised, only endured.
+- Schedule meetings adjacent to lunch or the end of the day, so the context switch overlaps an existing maintenance window.
+- Do not schedule meetings in `eu-central-office-1` after 16:30. Instances there terminate workloads at 16:30 regardless of state.

@@ -1,0 +1,43 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+---
+
+<PageLayout
+  title="Acceptable Meat Policy"
+  description="The MeatProxy Acceptable Meat Policy: how to treat fictional humans and the real mock API."
+  eyebrow="LEGAL // ACCEPTABLE USE"
+  heading="Acceptable Meat Policy"
+  lede="Rules for using biological infrastructure responsibly, and for using the real API politely."
+>
+  <article class="wrap prose-mp py-14">
+    <h2>Fictional instances</h2>
+    <p>The following workloads are prohibited on all MeatProxy instances:</p>
+    <ul>
+      <li>Meetings scheduled over lunch without food.</li>
+      <li>"Quick questions" that are not quick.</li>
+      <li>Requests to "just jump on a call" outside the instance's operating hours.</li>
+      <li>Asking an h3.devops instance to fix CSS (see incident inc-2026-023).</li>
+      <li>Recalling an instance from annual leave for anything less than a production outage.</li>
+      <li>Referring to instances as "resources" within earshot.</li>
+    </ul>
+
+    <h2>The real API</h2>
+    <p>
+      The mock API at <code>/api/v1</code> is real and shared. When using it:
+    </p>
+    <ul>
+      <li>Stay within the rate limit (60 requests per minute per client). Exceeding it returns 429 with a Retry-After header.</li>
+      <li>Do not load test, fuzz at volume or attempt to disrupt the service.</li>
+      <li>Do not send personal data. The API does not need it and does not keep it.</li>
+      <li>
+        Do not present API output as real. Every response includes <code>"simulated": true</code> for a reason.
+      </li>
+    </ul>
+
+    <h2>Satire boundaries</h2>
+    <p>
+      MeatProxy satirises the treatment of human labour as a commodity. It does not mock individual people, and contributions that
+      do will not be accepted.
+    </p>
+  </article>
+</PageLayout>

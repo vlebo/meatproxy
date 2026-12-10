@@ -1,0 +1,102 @@
+---
+import Settings from '../../layouts/Settings.astro';
+import { api } from '../../lib/api';
+import type { Preferences } from '../../lib/types';
+const prefs = await api<Preferences>(Astro, '/me/preferences');
+const toggles = [
+  ['in_directory', 'List me in the Meat Directory and "random human" discovery'],
+  ['show_activity', 'Show my recent transmissions and threads on my profile'],
+  ['show_presence', 'Show when I was last operational and count me in "humans online"'],
+  ['indexable', 'Allow search engines to index my profile'],
+] as const;
+---
+
+<Settings title="Privacy & data">
+  <form method="post" data-api="/me/preferences" data-method="PATCH" data-success="Privacy settings saved." class="panel">
+    <div class="bar">
+      <span>Visibility</span>
+    </div>
+    <div class="body">
+      {toggles.map(([k, l]) => (
+        <label class="check">
+          <input type="checkbox" name={k} checked={prefs[k]} /> {l}
+        </label>
+      ))}
+      <div class="field">
+        <label for="gbm">Personal guestbook</label>
+        <select id="gbm" name="guestbook_mode">
+          <option value="members" selected={prefs.guestbook_mode === 'members'}>
+            Open to registered members
+          </option>
+          <option value="off" selected={prefs.guestbook_mode === 'off'}>
+            Disabled
+          </option>
+        </select>
+      </div>
+      <p class="small muted">
+        An unlisted profile is still public at its URL: anyone with the link can read it. Unlisting only removes it from
+        discovery.
+      </p>
+      <p class="form-error" data-error></p>
+      <p class="form-ok" data-ok></p>
+      <button class="btn primary" type="submit">
+        Save
+      </button>
+    </div>
+  </form>
+  <div class="panel">
+    <div class="bar">
+      <span>Export your data</span>
+    </div>
+    <div class="body">
+      <p class="small">Download a JSON file with your account, profile, everything you've written and your moderation history.</p>
+      <a class="btn" href="/api/v1/me/export" download="meatproxy-export.json">
+        Download export
+      </a>
+      <p class="small muted">Up to 5 downloads an hour.</p>
+    </div>
+  </div>
+  <form
+    method="post"
+    data-api="/me/account"
+    data-method="DELETE"
+    data-redirect="/"
+    data-confirm="Really decommission your biological identity? This cannot be undone."
+    class="panel"
+  >
+    <div class="bar">
+      <span>Delete account</span>
+    </div>
+    <div class="body small">
+      <p>What happens:</p>
+      <ul>
+        <li>
+          Your email, password, profile, sessions, badges, reactions, check-ins, daily answers, signature and guestbooks are
+          deleted.
+        </li>
+        <li>Your Wall transmissions are removed.</li>
+        <li>
+          Threads and replies stay so conversations still make sense, shown as "Former Human" with no link to you, unless you tick
+          the box below, which also removes them.
+        </li>
+        <li>Moderation records about your account are kept (anonymized) as a safety record.</li>
+        <li>
+          Backups are rotated on the schedule in our <a href="/privacy">privacy notice</a>; deleted data disappears from them when
+          they expire, not instantly.
+        </li>
+        <li>RSS readers may have already copied public posts. We can't recall those.</li>
+      </ul>
+      <label class="check">
+        <input type="checkbox" name="delete_content" /> Also delete my threads and replies
+      </label>
+      <div class="field">
+        <label for="del-p">Confirm with your password</label>
+        <input id="del-p" name="password" type="password" required autocomplete="current-password" />
+      </div>
+      <p class="form-error" data-error></p>
+      <button class="btn danger" type="submit">
+        Delete my account
+      </button>
+    </div>
+  </form>
+</Settings>

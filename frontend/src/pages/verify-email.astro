@@ -1,0 +1,21 @@
+---
+import Narrow from '../layouts/Narrow.astro';
+const token = Astro.url.searchParams.get('token') ?? '';
+---
+
+<Narrow title="Verify email" kicker="Trust is not a protocol" heading="Verify your biological identity.">
+  {token ? (
+    <form method="post" data-api="/auth/verify-email" data-method="POST" data-redirect="/welcome?verified=1">
+      <input type="hidden" name="token" value={token} />
+      <p>
+        One click and you're a verified node. (We use a button, not an automatic visit, so email scanners can't verify for you.)
+      </p>
+      <p class="form-error" data-error role="alert"></p>
+      <button class="btn primary" type="submit">
+        Verify my email
+      </button>
+    </form>
+  ) : (
+    <p>Open the link from your verification email. Lost it? Log in and use “Resend email” in the yellow bar.</p>
+  )}
+</Narrow>

@@ -1,0 +1,4 @@
+# Trivy findings accepted by the image scans in the workflows next to this file (community-ci images job, haas-ci).
+# Only for a HIGH/CRITICAL issue that has a fix upstream but can't be taken yet. One CVE id per line, with a dated
+# comment saying why and when to revisit, e.g.:
+#   CVE-2026-12345  # 2026-12-01: fixed in base image 1.2.3, not released for alpine yet; revisit 2027-01-01

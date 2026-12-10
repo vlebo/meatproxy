@@ -1,0 +1,50 @@
+---
+import Avatar from '../ui/Avatar.astro';
+import Reactions from '../ui/Reactions.astro';
+import { utcTime, date } from '../../lib/format';
+const { post, compact = false, link = true } = Astro.props;
+const a = post.author;
+const me = Astro.locals.me;
+---
+
+<article class="transmission" id={`t-${post.number}`}>
+  <div class="meta row">
+    <Avatar config={a?.avatar} seed={a?.username ?? 'former'} size={24} />
+    <span>
+      [{date(post.created_at)} {utcTime(post.created_at)}]
+    </span>
+    {a?.username ? (
+      <a href={`/meat/${a.username}`}>
+        {a.meat_id} / <strong>{a.username}</strong>
+      </a>
+    ) : (
+      <span>Former Human</span>
+    )}
+    {post.edited_at && <span class="muted">(edited)</span>}
+  </div>
+  <p class="text">{post.body}</p>
+  {!compact && <Reactions type="wall" id={post.id} reactions={post.reactions} />}
+  <div class="row small mono" style="margin-top:.4rem">
+    {link && (
+      <a href={`/wall/${post.number}`}>
+        #{post.number} · {post.reply_count ? `${post.reply_count} repl${post.reply_count === 1 ? 'y' : 'ies'}` : 'Reply'}
+      </a>
+    )}
+    {!compact && me.authenticated && (
+      <button type="button" class="btn small ghost" data-report={`wall:${post.id}`}>
+        Report
+      </button>
+    )}
+    {!compact && post.can_edit && (
+      <button
+        type="button"
+        class="btn small ghost"
+        data-call={`DELETE /wall/${post.id}`}
+        data-redirect={link || post.parent_id ? undefined : '/wall'}
+        data-confirm="Delete this transmission?"
+      >
+        Delete
+      </button>
+    )}
+  </div>
+</article>

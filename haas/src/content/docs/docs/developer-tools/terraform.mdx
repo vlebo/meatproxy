@@ -1,0 +1,154 @@
+---
+title: Terraform
+description: The meatproxy/human Terraform provider, a fictional preview for managing meat instances as infrastructure as code.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Fictional preview">
+The `meatproxy/human` Terraform provider is a fictional preview in V1. It is not published to any registry, cannot be installed and will not run. This page documents its intended design. To operate instances today, use the [console](/console), the [terminal](/terminal) or the [REST API](/docs/developer-tools/rest-api/).
+</Aside>
+
+The provider is designed to manage meat instances declaratively. You describe the humans you want, and Terraform computes a plan to make reality match. As with all infrastructure, reality has opinions about the plan.
+
+## Provider configuration
+
+```hcl
+terraform {
+  required_providers {
+    meatproxy = {
+      source  = "meatproxy/human"
+      version = "~> 0.0.1"
+    }
+  }
+}
+
+provider "meatproxy" {
+  region = "eu-west-pub-1"
+}
+```
+
+The provider would need no credentials, consistent with the API, which has no authentication.
+
+## Resource: meatproxy_human
+
+```hcl
+resource "meatproxy_human" "engineer" {
+  name          = "production-engineer"
+  instance_type = "h3.devops"
+  region        = "eu-west-pub-1"
+
+  caffeine_enabled  = true
+  meetings_enabled  = false
+  remote_work       = true
+  motivation_source = "mortgage"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [motivation, mood]
+  }
+}
+```
+
+### Arguments
+
+The arguments mirror the body of `POST /api/v1/humans`:
+
+| Argument | Type | Required | Default |
+| --- | --- | --- | --- |
+| `name` | string | No | none |
+| `instance_type` | string | Yes | |
+| `region` | string | No | `eu-west-pub-1` |
+| `caffeine_enabled` | bool | No | `true` |
+| `meetings_enabled` | bool | No | `true` |
+| `remote_work` | bool | No | `false` |
+| `motivation_source` | string | No | `"undefined"` |
+
+### Attributes
+
+| Attribute | Description |
+| --- | --- |
+| `id` | Instance id, `meat_` plus 5 hex characters |
+| `status` | Lifecycle status at last refresh |
+| `availability` | When the instance expects to be available |
+| `caffeine_level` | 0–100 |
+| `motivation` | Observed motivation. Drifts between refreshes |
+| `mood` | Observed mood. Drifts between refreshes |
+
+### Why ignore_changes
+
+`motivation` and `mood` change continuously outside Terraform's control. Without `ignore_changes`, every `terraform plan` would propose to correct them, and Terraform cannot correct them. Neither can a performance review.
+
+### Why prevent_destroy
+
+Replacing a human is not equivalent to destroying and recreating it. The replacement has the same configuration and none of the context. `prevent_destroy` forces a deliberate decision, which is the correct amount of friction for a decision of this kind.
+
+## Changes that force replacement
+
+| Change | Plan behaviour | Real-world equivalent |
+| --- | --- | --- |
+| `instance_type` | Destroy and create | A promotion, or a different hire |
+| `region` | Destroy and create | Relocation. Humans do not live-migrate |
+| `name` | Update in place | Usually welcomed |
+| `meetings_enabled` | Update in place | Very welcomed |
+| `remote_work` | Update in place | Negotiated |
+
+## Meat clusters
+
+```hcl
+resource "meatproxy_cluster" "platform" {
+  name     = "platform-team"
+  region   = "eu-central-office-1"
+  family   = "compute"
+  desired  = 4
+
+  autoscaling {
+    enabled   = true
+    min       = 3
+    max       = 6
+    threshold = 55
+  }
+}
+```
+
+Cluster arguments mirror the console: `min` and `max` from 0 to 10, `threshold` from 0 to 100. See [Meat clusters](/docs/clusters/meat-clusters/) and [Autoscaling](/docs/clusters/autoscaling/).
+
+## Data sources
+
+```hcl
+data "meatproxy_instance_type" "devops" {
+  id = "h3.devops"
+}
+
+data "meatproxy_regions" "available" {
+  exclude_status = ["planned"]
+}
+
+output "devops_hourly" {
+  value = data.meatproxy_instance_type.devops.hourly_price   # 149.99
+}
+```
+
+These would be backed by `GET /api/v1/instances/{type}` and `GET /api/v1/regions`.
+
+## Destroying resources
+
+```bash
+terraform destroy
+```
+
+```text
+Error: HR policy prevents this operation.
+```
+
+The browser [terminal](/terminal) recognises `terraform` commands and responds as shown. `terraform destroy` is blocked by the [HR Policy Engine](/docs/security/hr-policy-engine/) by design. To end an instance's service, decommission it through the console or terminal.
+
+## State
+
+Terraform state would contain the configuration of every managed human. Treat it as personal data: store it remotely, encrypt it and restrict access. See [Compliance](/docs/security/compliance/).
+
+<Aside type="note">
+Drift is expected. Humans change outside of Terraform constantly, which is a property of humans rather than a defect in the provider.
+</Aside>

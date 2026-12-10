@@ -1,0 +1,398 @@
+---
+import { BASE, url } from '~/lib/url';
+import { ArrowRight, Brain, Hand, Sparkles, Moon, MessagesSquare, Fingerprint } from 'lucide-vue-next';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+import HeroSchematic from '~/components/marketing/HeroSchematic.astro';
+import BootTerminal from '~/components/marketing/BootTerminal.astro';
+import SectionHead from '~/components/marketing/SectionHead.astro';
+import InstanceCard from '~/components/marketing/InstanceCard.astro';
+import CodeTabs from '~/components/ui/CodeTabs.astro';
+import { instances } from '~/data/instances';
+import { testimonials } from '~/data/testimonials';
+import { site } from '~/data/site';
+
+const stats = [
+  ['8B+', 'compatible biological nodes'],
+  ['66.6%', 'availability SLA'],
+  ['1', 'biological core per instance'],
+  ['100%', 'biodegradable infrastructure'],
+];
+
+const features = [
+  {
+    icon: Brain,
+    title: 'Native intelligence',
+    body: 'Pre-trained on approximately 18–65 years of real-world data. Fine-tuning occasionally available.',
+  },
+  {
+    icon: Hand,
+    title: 'Physical world integration',
+    body: 'Native support for doors, keyboards, stairs and selected household appliances.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Advanced hallucinations',
+    body: 'Can confidently provide incorrect answers without requiring expensive GPUs.',
+  },
+  { icon: Moon, title: 'Automatic maintenance', body: 'Scheduled nightly downtime. Dreams may occur.' },
+  {
+    icon: MessagesSquare,
+    title: 'Natural language processing',
+    body: 'Supports sarcasm, passive aggression and unnecessary meetings.',
+  },
+  {
+    icon: Fingerprint,
+    title: 'Persistent identity',
+    body: 'Remembers childhood embarrassments indefinitely. May forget your instructions immediately.',
+  },
+];
+
+const comparison = [
+  ['Hallucinations', 'Supported', 'Since prehistoric times'],
+  ['GPU required', 'Usually', 'No'],
+  ['Training cost', 'Millions', 'Parents paid'],
+  ['Physical interaction', 'Limited', 'Native'],
+  ['Emotional intelligence', 'Simulated', 'Unstable'],
+  ['Context retention', 'Configurable', 'Selective'],
+  ['Can make coffee', 'No', 'Yes, badly'],
+  ['On-call rotation', 'Not applicable', 'Resents it'],
+  ['Vendor lock-in', 'High', 'Mortgage'],
+  ['Garbage collection', 'Automatic', 'Every Tuesday'],
+];
+
+const origin = new URL(Astro.site!).origin + BASE;
+const code = [
+  {
+    label: 'cURL',
+    code: `curl -X POST ${origin}/api/v1/humans \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "instance_type": "h3.compute",
+    "region": "eu-west-pub-1",
+    "caffeine_enabled": true
+  }'`,
+  },
+  {
+    label: 'Python',
+    code: `import requests
+
+human = requests.post(
+    "${origin}/api/v1/humans",
+    json={
+        "instance_type": "h3.compute",
+        "region": "eu-west-pub-1",
+        "caffeine_enabled": True,
+    },
+    timeout=10,
+).json()
+
+print(human["status"])  # e.g. "procrastinating"`,
+  },
+  {
+    label: 'JavaScript',
+    code: `const res = await fetch("${origin}/api/v1/humans", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    instance_type: "h3.compute",
+    region: "eu-west-pub-1",
+    caffeine_enabled: true,
+  }),
+});
+
+const human = await res.json();
+console.log(human.availability); // e.g. "after_lunch"`,
+  },
+  {
+    label: 'MeatCTL',
+    code: `# Works in the browser terminal at /terminal
+$ meatctl instances provision h3.compute --region eu-west-pub-1
+Provisioning human...
+Human provisioned successfully: meat-a81f
+
+$ meatctl instances coffee meat-a81f
+error: Cannot coffee an instance that is provisioning.
+
+# a few seconds later
+$ meatctl instances coffee meat-a81f
+meat-a81f: Running`,
+  },
+  {
+    label: 'Terraform',
+    code: `# Fictional provider preview. Not published.
+resource "meatproxy_human" "engineer" {
+  name          = "production-engineer"
+  instance_type = "h3.compute"
+  region        = "eu-west-pub-1"
+
+  caffeine_enabled  = true
+  meetings_enabled  = false
+  motivation_source = "mortgage"
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [motivation, mood]
+  }
+}`,
+  },
+];
+
+const featured = instances.filter((i) => i.featured);
+---
+
+<BaseLayout
+  title="MeatProxy"
+  description="Human as a Service. Enterprise-grade organic intelligence: pre-trained by society, fine-tuned by trauma, powered by coffee. A satirical cloud provider."
+>
+  <!-- 7.1 Hero -->
+  <section class="border-b-2 border-line">
+    <div class="wrap grid items-center gap-12 py-14 lg:grid-cols-[1.05fr_1fr] lg:py-20">
+      <div>
+        <p class="label">MEATPROXY™ // ORGANIC COMPUTING DIVISION</p>
+        <p class="mt-4 inline-flex items-center gap-2 border-2 border-line bg-surface px-2.5 py-1 font-mono text-xs">
+          <span class="dot bg-ok"></span> SYSTEMS MOSTLY OPERATIONAL
+        </p>
+        <h1 class="mt-6 text-[clamp(2.75rem,7vw,5.75rem)]">
+          The cloud was a mistake.
+          <br />
+          <span class="bg-accent px-2 text-on-accent [box-decoration-break:clone]">Return to meat.</span>
+        </h1>
+        <p class="mt-7 max-w-xl text-lg font-semibold">{site.tagline}</p>
+        <p class="mt-3 max-w-xl text-ink-2">
+          MeatProxy delivers on-demand access to carbon-based neural networks capable of reasoning, decision-making, physical
+          interaction and pretending to understand your requirements.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-4">
+          <a href={url('/console#provision')} class="btn btn-primary">
+            Provision Meat <ArrowRight class="h-4 w-4" aria-hidden="true" />
+          </a>
+          <a href={url('/docs/')} class="btn">
+            Read the Documentation
+          </a>
+        </div>
+        <p class="mt-5 font-mono text-xs text-ink-2">No credit card required. Emotional baggage included.</p>
+      </div>
+      <div class="grid gap-5">
+        <HeroSchematic />
+        <BootTerminal />
+      </div>
+    </div>
+  </section>
+
+  <!-- 7.2 Stats -->
+  <section aria-labelledby="stats-h" class="border-b-2 border-line bg-surface">
+    <h2 id="stats-h" class="sr-only">
+      Infrastructure statistics
+    </h2>
+    <div class="wrap">
+      <dl class="grid grid-cols-2 md:grid-cols-4">
+        {stats.map(([n, l], i) => (
+          <div
+            class:list={[
+              'flex flex-col-reverse justify-end border-line px-4 py-8',
+              i % 2 === 0 && 'border-r-2',
+              'md:border-r-2',
+              i === stats.length - 1 && 'md:border-r-0',
+            ]}
+          >
+            <dt class="label mt-2">{l}</dt>
+            <dd class="font-display text-4xl font-bold md:text-5xl">{n}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="border-t border-line/30 py-2 font-mono text-[0.65rem] text-ink-2">
+        Metrics are satirical and not audited by anyone, including us.
+      </p>
+    </div>
+  </section>
+
+  <!-- 7.3 Intro -->
+  <section class="wrap grid gap-10 py-24 lg:grid-cols-[1fr_1.2fr]">
+    <SectionHead num="01" label="Product" title="Introducing organic intelligence." class="!mb-0" />
+    <div class="prose-mp text-lg">
+      <p>For decades, humanity has attempted to teach machines to think like humans.</p>
+      <p>We asked a different question.</p>
+      <p class="font-display text-3xl font-bold">What if we just used humans?</p>
+      <p class="inline-block bg-ink px-2 font-mono text-bg">Just meat.</p>
+    </div>
+  </section>
+
+  <!-- 7.4 Features -->
+  <section class="wrap pb-24">
+    <SectionHead num="02" label="Capabilities" title="Batteries not included. Snacks recommended." />
+    <ul class="grid border-l-2 border-t-2 border-line sm:grid-cols-2 lg:grid-cols-3">
+      {features.map((f) => (
+        <li class="border-b-2 border-r-2 border-line bg-surface p-6">
+          <f.icon class="h-6 w-6" aria-hidden="true" stroke-width={1.75} />
+          <h3 class="mt-5 text-xl">{f.title}</h3>
+          <p class="mt-2 text-sm text-ink-2">{f.body}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- 7.5 How it works -->
+  <section class="border-y-2 border-line bg-surface">
+    <div class="wrap grid gap-12 py-24 lg:grid-cols-2">
+      <div>
+        <SectionHead num="03" label="How it works" title="Three steps. Eventually." />
+        <ol class="space-y-6">
+          {[
+            ['Select your meat', 'Choose from 12 instance types across 8 families, from h1.nano to h5.consultant.'],
+            [
+              'Provision your instance',
+              'Pick a region and a motivation source. Onboarding completes in seconds, or in three to five business days.',
+            ],
+            ['Await results', 'Results are returned asynchronously, after lunch, with a short status update.'],
+          ].map(([t, d], i) => (
+            <li class="flex gap-5">
+              <span class="grid h-10 w-10 flex-none place-items-center border-2 border-line bg-accent font-mono font-bold text-on-accent">
+                {i + 1}
+              </span>
+              <div>
+                <h3 class="text-xl">{t}</h3>
+                <p class="mt-1 text-ink-2">{d}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <figure class="panel">
+        <div class="panel-head">
+          <span>Request path</span>
+          <span>v0.0.1</span>
+        </div>
+        <pre
+          class="overflow-x-auto p-6 font-mono text-sm leading-relaxed"
+          aria-label="Diagram: client request flows through the MeatProxy API and management control plane to the biological compute cluster, which depends on the on-call rotation and the HR policy engine, producing eventual results"
+        >CLIENT REQUEST
+      |
+      v
+MEATPROXY API
+      |
+      v
+MANAGEMENT CONTROL PLANE
+      |
+      v
+BIOLOGICAL COMPUTE CLUSTER
+      |
+      +---- ON-CALL ROTATION
+      |
+      +---- HR POLICY ENGINE
+      |
+      v
+EVENTUAL RESULTS</pre>
+        <figcaption class="border-t-2 border-line px-6 py-3 font-mono text-xs text-ink-2">
+          Results are eventually consistent with your original requirements.
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 7.6 Featured instances -->
+  <section class="wrap py-24">
+    <div class="flex flex-wrap items-end justify-between gap-4">
+      <SectionHead num="04" label="Instances" title="Featured instances." />
+      <a href={url('/instances')} class="btn mb-10">
+        Full catalog <ArrowRight class="h-4 w-4" aria-hidden="true" />
+      </a>
+    </div>
+    <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      {featured.map((inst) => (
+        <InstanceCard inst={inst} />
+      ))}
+    </div>
+  </section>
+
+  <!-- 7.7 Developer experience -->
+  <section class="wrap grid gap-12 pb-24 lg:grid-cols-[0.8fr_1.2fr]">
+    <SectionHead num="05" label="Developer experience" title="Infrastructure as Meat.">
+      <p class="mt-5 text-ink-2">
+        A real REST API that returns entirely fictional humans. Stateless, unauthenticated and rate-limited, like any human asked
+        a quick question.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href={url('/playground')} class="btn btn-sm">
+          API Playground
+        </a>
+        <a href={url('/docs/developer-tools/rest-api/')} class="btn btn-sm">
+          API Docs
+        </a>
+        <a href={url('/terminal')} class="btn btn-sm">
+          Terminal
+        </a>
+      </div>
+    </SectionHead>
+    <CodeTabs id="dx" tabs={code} />
+  </section>
+
+  <!-- 7.8 Comparison -->
+  <section class="border-y-2 border-line bg-surface">
+    <div class="wrap py-24">
+      <SectionHead num="06" label="Comparison" title="Human versus AI." />
+      <div class="table-wrap">
+        <table class="spec-table">
+          <caption class="sr-only">Feature comparison between AI and MeatProxy humans</caption>
+          <thead>
+            <tr>
+              <th scope="col">Feature</th>
+              <th scope="col">AI</th>
+              <th scope="col" class="!bg-accent !text-on-accent">
+                MeatProxy
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {comparison.map(([f, a, m]) => (
+              <tr>
+                <th scope="row" class="font-mono text-sm font-medium">
+                  {f}
+                </th>
+                <td class="text-ink-2">{a}</td>
+                <td class="font-semibold">{m}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7.9 Testimonials -->
+  <section class="wrap py-24">
+    <SectionHead num="07" label="Customers" title="Trusted by people who don't exist.">
+      <p class="mt-3 font-mono text-xs text-ink-2">All testimonials are fictional.</p>
+    </SectionHead>
+    <div class="grid gap-6 md:grid-cols-2">
+      {testimonials.map((t) => (
+        <figure class="panel p-6">
+          <blockquote class="font-display text-xl font-medium leading-snug">“{t.quote}”</blockquote>
+          <figcaption class="mt-5 font-mono text-xs text-ink-2">
+            — {t.who}, {t.org}
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  </section>
+
+  <!-- 7.10 CTA -->
+  <section class="wrap">
+    <div class="panel relative overflow-hidden">
+      <div class="hazard h-3" aria-hidden="true"></div>
+      <div class="grid gap-8 p-8 md:grid-cols-[1.5fr_1fr] md:items-center md:p-14">
+        <div>
+          <h2 class="text-4xl md:text-6xl">Ready to return to meat?</h2>
+          <p class="mt-4 max-w-xl text-lg text-ink-2">
+            Join the biological computing revolution. It's been running in production for approximately 300,000 years.
+          </p>
+        </div>
+        <div class="md:text-right">
+          <a href={url('/console#provision')} class="btn btn-primary text-base">
+            Deploy Your First Human
+          </a>
+          <p class="mt-3 font-mono text-xs text-ink-2">No actual humans will be deployed. Probably for the best.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

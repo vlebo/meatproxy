@@ -1,0 +1,52 @@
+---
+import Base from './Base.astro';
+import { LAB_TOOLS, type LabSlug } from '../data/lab';
+const { slug } = Astro.props as { slug: LabSlug };
+const tool = LAB_TOOLS.find((t) => t.slug === slug)!;
+const idx = LAB_TOOLS.indexOf(tool);
+const next = LAB_TOOLS[(idx + 1) % LAB_TOOLS.length]!;
+---
+
+<Base title={tool.name} description={tool.blurb} section="lab">
+  <nav class="crumbs mono small" aria-label="Breadcrumb">
+    <a href="/lab">MeatLab</a> / {tool.name}
+  </nav>
+  <header class="lab-head">
+    <p class="label">MEATLAB // EXPERIMENT {String(idx + 1).padStart(3, '0')} // UNCONTROLLED CONDITIONS</p>
+    <h1>{tool.title}</h1>
+    <p class="muted">{tool.blurb}</p>
+    <p>
+      <span class="tag warn">Fact or fiction?</span> <span class="small">{tool.nature}</span>
+    </p>
+  </header>
+  <div class="panel lab-panel">
+    <div class="bar">
+      <span>{tool.name}</span>
+      <span class="dots" aria-hidden="true"></span>
+    </div>
+    <div class="body">
+      <slot />
+    </div>
+  </div>
+  <p class="row between small mono" style="margin-top:1.5rem">
+    <a href="/lab">← All experiments</a>
+    <a href={`/lab/${next.slug}`}>Next experiment: {next.name} →</a>
+  </p>
+</Base>
+<style>
+  .crumbs {
+    margin-bottom: 1rem;
+  }
+  .lab-head {
+    border-left: 8px solid var(--accent);
+    padding-left: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .lab-panel {
+    box-shadow: 6px 6px 0 var(--border);
+  }
+  :global([data-section='lab']) main {
+    background-image: radial-gradient(var(--border-soft) 1px, transparent 1px);
+    background-size: 14px 14px;
+  }
+</style>

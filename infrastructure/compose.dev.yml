@@ -12,7 +12,7 @@ services:
     healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U meatproxy -d meatproxy"], interval: 5s, retries: 20 }
 
   mailpit:
-    image: axllent/mailpit:v1.34.0   # pinned; Dependabot (docker-compose) proposes updates
+    image: axllent/mailpit:v1.34.1   # pinned; Dependabot (docker-compose) proposes updates
     ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
 
   backend:

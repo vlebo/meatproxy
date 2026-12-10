@@ -1,0 +1,84 @@
+---
+title: Disaster recovery
+description: Planning for regional outages, holidays, resignations and loss of local state, with recovery objectives and multi-region strategies.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Disaster recovery (DR) is the practice of restoring service after a large-scale failure. On MeatProxy, large-scale failures are usually scheduled. Public holidays take entire regions offline at once, and they are announced a year in advance.
+
+## Failure scenarios
+
+| Scenario | Scope | Typical duration | Recoverable |
+| --- | --- | --- | --- |
+| Public holiday | One region | 1–4 days | Yes, automatically |
+| Seasonal shutdown (`eu-south-beach-1`) | One region | Approximately October to April | Yes, in May |
+| Coffee supply failure | One region | Hours | Yes, by rerouting to the café across the street |
+| Mass resignation | One cluster | Permanent | Capacity yes; context no |
+| Loss of a key instance (`h4.legacy`) | Organisation | Permanent | No replacement instances available |
+| Browser storage cleared | Your console | Permanent | No |
+
+## Recovery objectives
+
+| Objective | Definition | MeatProxy guidance |
+| --- | --- | --- |
+| RTO (recovery time objective) | How long until service is restored | Holiday: the length of the holiday. Resignation: the length of a hiring process |
+| RPO (recovery point objective) | How much work may be lost | Everything that was only in the departing instance's head |
+
+The RPO for knowledge held by a single instance is unbounded. The only effective mitigation is to reduce it before the disaster, by writing things down.
+
+## Regional outages
+
+A public holiday in one region is a regional outage. All instances in the region are unavailable, and communication with them is limited to out-of-office replies.
+
+Strategies:
+
+- **Active-active.** Run clusters in two regions with different holiday calendars, such as `eu-central-office-1` and `ap-northeast-office-1`. Each can carry the load when the other is offline. This doubles cost and the number of cross-region meetings.
+- **Active-passive.** Run a primary cluster in one region and a smaller standby cluster elsewhere. The standby must be kept warm with real work, or it will not be able to take over.
+- **Follow the holidays.** Schedule non-urgent work to avoid known outages. This is the cheapest strategy and it works for every holiday except the ones nobody remembered.
+
+<Aside type="note">
+Regional holidays are excluded from the [SLA](/docs/reference/sla/). So are nights, weekends, lunch and Mondays. DR planning on MeatProxy is less about meeting the SLA and more about meeting deadlines.
+</Aside>
+
+## Cluster-level recovery
+
+Meat clusters reconcile automatically. When a member resigns or is decommissioned, the cluster provisions a replacement every two ticks until it reaches its desired count. See [Meat clusters](/docs/clusters/meat-clusters/).
+
+Automatic replacement restores capacity, not knowledge. To keep a cluster recoverable:
+
+1. Document every recurring workload outside the instances that perform it.
+2. Cross-train: every critical workload should be known to at least two members.
+3. Avoid sticky routing of critical work to one member. See [Load balancing](/docs/clusters/load-balancing/).
+4. Monitor stress. Resignations follow burnout, and burnout is visible in metrics well in advance.
+
+## Legacy systems
+
+`h4.legacy` is the platform's highest-risk instance type. Global capacity decreases every year, and there is no replacement. DR for legacy systems consists of:
+
+- A knowledge transfer plan with dates.
+- Recorded walkthroughs of batch jobs and their failure modes.
+- A long-term migration plan, revisited annually and, by tradition, postponed annually.
+
+## Console state
+
+The console stores your entire simulation in your browser's `localStorage`. There is no server-side copy and no backup.
+
+| Event | Effect |
+| --- | --- |
+| Clearing site data or cookies | Fleet, clusters and logs are deleted |
+| Private or incognito window | State is discarded when the window closes |
+| Different browser or device | Starts with an empty fleet |
+| Storage quota exceeded | The browser may refuse to save |
+
+This is a complete and permanent regional outage of a region containing one operator. The REST API cannot help: it is stateless and has never heard of your console instances.
+
+## DR testing
+
+Test recovery plans regularly. Recommended exercises:
+
+- **Holiday drill.** Send the most knowledgeable member of a cluster on leave for a full 24 ticks and observe whether the cluster continues to function. Do not recall them early; recall costs 20 stress and the instance will remember it.
+- **Tabletop exercise.** Walk through the loss of an instance on paper. Note every point at which someone says "we would ask them".
+- **Chaos engineering.** Randomly decommissioning instances in production to test resilience is not recommended for humans. The HR Policy Engine agrees; see [HR Policy Engine](/docs/security/hr-policy-engine/).

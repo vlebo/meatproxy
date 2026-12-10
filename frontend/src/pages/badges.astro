@@ -1,0 +1,36 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { cachedPublic } from '../lib/api';
+import type { Catalog } from '../lib/types';
+const cat = await cachedPublic<Catalog>('/catalog');
+const badges = Object.entries(cat?.badges ?? {});
+---
+
+<Prose
+  title="Firmware badges"
+  kicker="BADGES // NON-COMPETITIVE"
+  description="Small markers of things you did on MeatProxy, not of how much."
+>
+  <p>Small markers of things you did, not of how much. They never expire and you can hide any of them.</p>
+  <table>
+    <thead>
+      <tr>
+        <th>Badge</th>
+        <th>How</th>
+        <th>Type</th>
+      </tr>
+    </thead>
+    <tbody>
+      {badges.map(([, b]) => (
+        <tr>
+          <td>
+            <span class={b.kind === 'self' ? 'tag' : 'tag lime'}>{b.name}</span>
+          </td>
+          <td>{b.description}</td>
+          <td class="mono small">{b.kind === 'self' ? 'self-declared' : 'earned'}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  {badges.length === 0 && <p class="muted">Badge catalogue unavailable right now.</p>}
+</Prose>

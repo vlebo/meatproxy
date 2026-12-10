@@ -1,0 +1,56 @@
+---
+import Base from '../../layouts/Base.astro';
+import { apiFind, apiMaybe } from '../../lib/api';
+import type { ArchiveEntry } from '../../lib/types';
+import { date, pad6 } from '../../lib/format';
+const { number } = Astro.params;
+if (number === 'random') {
+  const r = await apiMaybe<ArchiveEntry>(Astro, '/archive/random');
+  return Astro.redirect(r ? `/archive/${r.number}` : '/archive');
+}
+if (!/^\d+$/.test(number ?? '')) return Astro.rewrite('/404');
+const e = await apiFind<ArchiveEntry>(Astro, `/archive/${number}`);
+if (!e) return Astro.rewrite('/404');
+---
+
+<Base title={e.title} description={e.description} section="archive">
+  <article class="prose" style="margin:0 auto">
+    <p class="label">
+      <a href="/archive">Human Archive</a> / artifact #{pad6(e.number)} / {e.category.replace(/-/g, ' ')}
+    </p>
+    <h1>{e.title}</h1>
+    <p class="lead">{e.description}</p>
+    {e.commentary && (
+      <>
+        <h2>Commentary</h2>
+        <p style="white-space:pre-wrap">{e.commentary}</p>
+      </>
+    )}
+    {e.url && (
+      <p>
+        <a class="btn" href={e.url} rel="nofollow noopener" target="_blank">
+          Visit source ↗
+        </a>{' '}
+        <span class="small muted">External site, opens in a new tab.</span>
+      </p>
+    )}
+    <p class="small mono muted">
+      Archived {date(e.created_at)}
+      {e.contributor && (
+        <>
+          {' '}
+          · submitted by{' '}
+          {e.contributor.username ? <a href={`/meat/${e.contributor.username}`}>{e.contributor.username}</a> : 'Former Human'}
+        </>
+      )}
+    </p>
+    {Astro.locals.me.authenticated && (
+      <button type="button" class="btn small ghost" data-report={`archive:${e.id}`}>
+        Report
+      </button>
+    )}
+    <p>
+      <a href="/archive/random">Another random artifact →</a>
+    </p>
+  </article>
+</Base>

@@ -1,0 +1,43 @@
+---
+import Base from '../../../layouts/Base.astro';
+import MeatspaceNav from '../../../components/community/MeatspaceNav.astro';
+import QuoteItem from '../../../components/community/QuoteItem.astro';
+import { apiFind, apiMaybe } from '../../../lib/api';
+import type { Quote } from '../../../lib/types';
+import { pad6 } from '../../../lib/format';
+const { number } = Astro.params;
+if (number === 'random') {
+  const r = await apiMaybe<Quote>(Astro, '/quotes/random');
+  return Astro.redirect(r ? `/meatspace/quotes/${r.number}` : '/meatspace/quotes');
+}
+if (!/^\d+$/.test(number ?? '')) return Astro.rewrite('/404');
+const q = await apiFind<Quote>(Astro, `/quotes/${number}`);
+if (!q) return Astro.rewrite('/404');
+---
+
+<Base title={`MEATQUOTE #${pad6(q.number)}`} description={q.body.slice(0, 160)} section="meatspace">
+  <div class="grid-nav">
+    <MeatspaceNav />
+    <div class="stack" style="max-width:820px;min-width:0">
+      <p class="label">
+        <a href="/meatspace">Meatspace</a> / <a href="/meatspace/quotes">MeatQuotes</a> / #{pad6(q.number)}
+      </p>
+      <QuoteItem q={q} link={false} />
+      <p class="row">
+        <a class="btn small" href="/meatspace/quotes/random">
+          Another random quote →
+        </a>{' '}
+        <button type="button" class="btn small" id="copy-link">
+          Copy permalink
+        </button>
+      </p>
+    </div>
+  </div>
+</Base>
+<script>
+  import { copyText } from '../../../lib/sharecard';
+  document.getElementById('copy-link')?.addEventListener('click', async (e) => {
+    const b = e.currentTarget as HTMLButtonElement;
+    b.textContent = (await copyText(location.href)) ? 'Copied' : 'Copy failed';
+  });
+</script>

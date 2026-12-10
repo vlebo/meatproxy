@@ -1,0 +1,83 @@
+---
+title: Service limits
+description: Quotas and limits for the MeatProxy console simulation, terminal and REST API.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Service limits protect the platform, your browser and the humans from unbounded growth. None of them can be raised by request. Limits on real human capacity are set by biology and are similarly non-negotiable.
+
+## Console simulation
+
+| Resource | Limit | Behaviour when exceeded |
+| --- | --- | --- |
+| Active instances | 100 | `Service limit reached: 100 instances. Even we have limits.` |
+| Clusters | 20 | `Service limit reached: 20 clusters.` |
+| Log entries retained | 500 | Oldest entries are discarded |
+| Replicas per provisioning request | 1–10 | Values outside the range are clamped |
+| Members per cluster (min, max, desired) | 0–10 | Values outside the range are clamped |
+| Autoscaling threshold | 0–100 | Clamped |
+| Instance name | 40 characters | Truncated |
+| Cluster name | 40 characters | Truncated |
+| Tags per instance | 8 | Additional tags are dropped |
+| Tag length | 24 characters | Truncated |
+
+Only **active** instances count toward the instance limit. Resigned and decommissioned instances remain visible in history but do not consume quota. Past 100 entries the oldest of them are removed from the list to make room; what they cost stays on the bill. A cluster's members count toward the instance limit like any other instance; a cluster that cannot provision all its desired members at creation fails with the instance limit message.
+
+## Simulated time
+
+| Parameter | Value |
+| --- | --- |
+| Tick length | 5 simulated minutes |
+| Metric range | 0–100, rounded to one decimal place |
+| Provisioning time | 2 ticks |
+| Meeting length | 6 ticks |
+| Lunch length | 3 ticks |
+| Holiday length | 24 ticks |
+| Cluster replacement cooldown | 2 ticks |
+| Autoscaling cooldown | 6 ticks |
+
+## Terminal
+
+| Resource | Limit |
+| --- | --- |
+| Input length | 200 characters per command |
+| Provisioning flags | `--region` only |
+
+## REST API
+
+| Resource | Limit | Error |
+| --- | --- | --- |
+| Request rate | 60 requests per minute per client, fixed window | `429 Too Many Requests` with `Retry-After` |
+| Request body size | 16 KiB (16,384 bytes) | `413 Content Too Large` |
+| `instance_type`, `region` | 40 characters | `400` |
+| `name` | 1–60 characters | `400` |
+| `cups` | Integer, 1–10 | `400` |
+| `hours` | 0.25–16 | `400` |
+| `minutes` | Integer, 5–480 | `400` |
+| `topic` | 120 characters | `400` |
+| Validation issues reported | First 10 | |
+
+<Aside type="note">
+The rate limiter keeps counters in server memory. Counters reset when the server restarts. This is the only state the API holds, and it is about request counts, not humans.
+</Aside>
+
+## Per-instance biological limits
+
+These are not enforced by the platform. They are enforced by the instance.
+
+| Resource | Limit |
+| --- | --- |
+| Cores | 1 |
+| Concurrent meetings | 1, despite calendar evidence to the contrary |
+| Monitors | 2 (now supported) |
+| Stress before burnout | 95 |
+| Productive hours per day | Fewer than scheduled |
+| Context switches per day before degraded output | Approximately three |
+| Requests outside job description | 0, per [Known issues](/docs/reference/known-issues/) |
+
+## Why limits exist
+
+Every limit on this page corresponds to a cost that grows faster than the resource. More instances mean more [communication paths](/docs/clusters/management-overhead/). More log entries mean more storage in your browser. More requests per minute mean more server load, for an API that returns fictional humans. More meetings per day mean less of everything else.

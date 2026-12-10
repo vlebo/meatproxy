@@ -1,0 +1,112 @@
+name: community-ci
+on:
+  workflow_dispatch: # manual run: gh workflow run community-ci.yml
+  push:
+    branches: [main]
+    # haas/**: the e2e job builds and runs the HaaS app through compose.dev.yml.
+    paths: ['backend/**', 'frontend/**', 'infrastructure/**', 'haas/**', '.github/workflows/community-*.yml', '.github/trivyignore']
+  pull_request:
+    paths: ['backend/**', 'frontend/**', 'infrastructure/**', 'haas/**', '.github/workflows/community-*.yml', '.github/trivyignore']
+permissions:
+  contents: read
+concurrency:
+  group: community-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0
+        env: { POSTGRES_USER: meatproxy, POSTGRES_PASSWORD: meatproxy, POSTGRES_DB: meatproxy_test }
+        ports: ['55432:5432']
+        options: --health-cmd "pg_isready -U meatproxy" --health-interval 5s --health-retries 20
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        # uv: the same version as the image (backend/Dockerfile: COPY --from=ghcr.io/astral-sh/uv:0.9.30): move both.
+        with: { python-version: '3.13', version: '0.9.30' }
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run mypy app
+      - name: Audit shipped Python dependencies
+        run: uvx pip-audit@2.10.1 --strict --no-deps --disable-pip -r <(uv export --frozen --no-dev --no-hashes --no-emit-project)
+      # Runs the Alembic migration from scratch first. Coverage floor: measured 90 % (2026-12); raise it as tests grow.
+      - run: uv run --with pytest-cov==7.1.0 pytest -q --cov=app --cov-branch --cov-report=term:skip-covered --cov-fail-under=88
+      - name: Migration has no drift
+        env: { APP_ENV: development, DATABASE_URL: 'postgresql+psycopg://meatproxy:meatproxy@127.0.0.1:55432/meatproxy_test' }
+        run: uv run alembic downgrade base && uv run alembic upgrade head && uv run alembic check
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: frontend/.nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx astro check
+      - run: npm test
+      - run: npm run build
+
+  e2e:
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: frontend/.nvmrc, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      # Before the stack: the dev compose mounts a volume at frontend/node_modules, which Docker would create root-owned.
+      - working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Start dev stack
+        run: docker compose -f infrastructure/compose.dev.yml up -d --build --wait --wait-timeout 300
+      - name: Wait for frontend
+        run: for _ in $(seq 1 60); do curl -fs http://localhost:4321/robots.txt && exit 0; sleep 2; done; echo 'frontend never came up'; exit 1
+      - name: Create a throwaway admin for the staff e2e test (staff can't sign up)
+        run: |
+          pw="e2e-$(openssl rand -hex 12)"
+          printf 'e2eadmin\ne2eadmin@example.com\n%s\n%s\n' "$pw" "$pw" |
+            docker compose -f infrastructure/compose.dev.yml exec -T backend uv run python -m app.cli create-admin
+          echo "::add-mask::$pw"
+          { echo "E2E_ADMIN_USER=e2eadmin"; echo "E2E_ADMIN_PASSWORD=$pw"; } >> "$GITHUB_ENV"
+      - working-directory: frontend
+        run: npx playwright test
+      - if: failure()
+        run: docker compose -f infrastructure/compose.dev.yml logs --tail 200
+
+  images:
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build -t meatproxy-backend:ci backend
+      - run: docker build -t meatproxy-frontend:ci frontend
+      - name: Start both images (a broken start command, init path or port fails here, not on deploy)
+        run: |
+          docker run -d --name be -p 8000:8000 -e APP_ENV=development meatproxy-backend:ci
+          docker run -d --name fe -p 4321:4321 meatproxy-frontend:ci
+          for _ in $(seq 1 30); do
+            curl -fs localhost:8000/api/v1/health/live >/dev/null && curl -fs localhost:4321/robots.txt >/dev/null && exit 0
+            sleep 2
+          done
+          docker logs be; docker logs fe; exit 1
+      - name: The built frontend sends its CSP as a header (e2e runs on astro dev, where the CSP is off)
+        run: curl -fsI localhost:4321/privacy | grep -i '^content-security-policy:.*frame-ancestors'
+      - name: Scan meatproxy-backend:ci (high/critical with a fix available fail the build)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with: { version: v0.77.0, scan-type: image, image-ref: 'meatproxy-backend:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', trivyignores: .github/trivyignore }
+      - name: Scan meatproxy-frontend:ci (high/critical with a fix available fail the build)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with: { version: v0.77.0, scan-type: image, image-ref: 'meatproxy-frontend:ci', severity: 'HIGH,CRITICAL', ignore-unfixed: true, exit-code: '1', trivyignores: .github/trivyignore }

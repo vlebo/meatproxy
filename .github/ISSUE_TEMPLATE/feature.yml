@@ -1,0 +1,32 @@
+name: Idea or feature request
+description: Suggest a feature, a MeatLab tool, a HaaS joke or other content.
+labels: [idea]
+body:
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - The community
+        - Human as a Service (/haas)
+        - Self-hosting
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What should exist, and who is it for?
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: >-
+        The community has no algorithms, trackers or engagement mechanics on purpose; ideas that add those will be
+        declined.
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to open a pull request for this myself.

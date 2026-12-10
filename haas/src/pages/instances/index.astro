@@ -1,0 +1,33 @@
+---
+import { url } from '~/lib/url';
+import PageLayout from '~/layouts/PageLayout.astro';
+import InstanceCatalog from '~/components/marketing/InstanceCatalog.vue';
+import { families, instances } from '~/data/instances';
+---
+
+<PageLayout
+  title="Instance Catalog"
+  description="Twelve biological instance types across eight families, from the h1.nano Intern to the h5.consultant. Fictional specifications and prices."
+  eyebrow="COMPUTE // INSTANCE CATALOG"
+  heading="Choose your meat."
+  lede="Every instance ships with one biological core, a nightly maintenance window and opinions. Specifications are fictional ratings, not measurements."
+>
+  <section class="wrap py-12">
+    <InstanceCatalog client:load instances={instances} families={families.map(({ id, name }) => ({ id, name }))} />
+  </section>
+
+  <section class="wrap pb-8">
+    <h2 class="text-3xl">Instance families</h2>
+    <ul class="mt-6 grid border-l-2 border-t-2 border-line sm:grid-cols-2 lg:grid-cols-4">
+      {families.map((f) => (
+        <li class="border-b-2 border-r-2 border-line bg-surface p-5">
+          <h3 class="font-mono text-sm font-bold uppercase">{f.name}</h3>
+          <p class="mt-2 text-sm text-ink-2">{f.blurb}</p>
+          <a href={url(`/instances?family=${f.id}`)} class="mt-3 inline-block font-mono text-xs underline">
+            {instances.filter((i) => i.family === f.id).length} types →
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+</PageLayout>

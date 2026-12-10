@@ -1,0 +1,107 @@
+---
+title: HR Policy Engine
+description: The policy enforcement engine that evaluates lifecycle operations against organisational policy, and the operations it blocks.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The **HR Policy Engine** is MeatProxy's policy enforcement layer. It sits between the control plane and the data plane and evaluates operations that affect instances against organisational policy. It is the most reliable service on the platform, with 90-day uptime of 99.9% on the [status page](/status), considerably higher than the instances it protects.
+
+## What the engine does
+
+| Function | Description |
+| --- | --- |
+| Admission control | Validates requests before they reach an instance |
+| Lifecycle guarding | Blocks destructive operations on humans |
+| Event recording | Writes `hr` events to the [log](/docs/operations/logging/) |
+| Leave management | Approves annual leave and records recalls |
+| Exit processing | Schedules exit interviews and serves farewell cake |
+
+## Enforced policies
+
+The following policies are enforced in V1. Each one is visible in the console, the terminal or the API.
+
+### Humans cannot be deleted
+
+Destructive operations are rejected. Humans are decommissioned, not deleted.
+
+```bash
+rm -rf meat-3fa1
+```
+
+```text
+Permission denied. Humans cannot be deleted. Only decommissioned, politely.
+```
+
+```bash
+terraform destroy
+```
+
+```text
+Error: HR policy prevents this operation.
+```
+
+Decommissioning is the supported end-of-service path. It clears the instance's workload and logs `decommissioned. Farewell cake served.`
+
+### Escalation requires a manager
+
+```bash
+sudo instances decommission meat-3fa1
+```
+
+```text
+Permission denied. Please contact your manager.
+```
+
+Privilege escalation is routed through the control plane. The control plane is in a meeting.
+
+### Meeting protection
+
+Instances provisioned with meetings disabled cannot be scheduled into meetings. The engine rejects the request with `Meetings are disabled for this instance. Meeting Protection™ is working.`
+
+### Planned regions
+
+Requests to provision in a planned region are rejected with `403 Forbidden` (not in human's job description). `moon-1` is the only planned region.
+
+### Remote work requests
+
+When an instance is provisioned with remote work enabled, the engine logs `WARN hr human has requested remote work`. The request is logged rather than approved or denied. Policy on remote work is set by the control plane and revised after every offsite.
+
+### Leave and recall
+
+Leave is approved immediately and logged as `annual leave approved. Out-of-office reply enabled.` Recalls are permitted but recorded with a warning, `recalled from holiday. Human will remember this.`, and cost the instance 20 stress and 15 motivation. The engine cannot prevent recalls. It can only make sure they are on the record.
+
+### Burnout and resignation
+
+The engine records burnout as `ERROR hr thermal limit exceeded: instance burned out`. If an instance resigns, the engine records `unexpected instance termination: human resigned. Exit interview scheduled.`
+
+<Aside type="caution">
+The HR Policy Engine records burnout. It does not prevent it. Prevention is the responsibility of the control plane, which sets the workload, schedules the meetings and approves the leave. See [Monitoring](/docs/operations/monitoring/) for the stress thresholds to alert on.
+</Aside>
+
+## Evaluation order
+
+When an operation is submitted, it is evaluated in this order:
+
+1. **Syntax.** Is the request well formed? Malformed requests return `400` (human misunderstood instructions).
+2. **Existence.** Do the instance type and region exist (and, in the console, the instance)? If not, `404` (human went for coffee).
+3. **Policy.** Is the operation allowed? If not, `403` (not in human's job description), or a policy message in the console.
+4. **State.** Is the operation valid from the instance's current state? See [Instance lifecycle](/docs/human-compute/instance-lifecycle/).
+5. **Preferences.** Does the instance prefer tea? If so, `418`.
+
+## Reserved policy codes
+
+| Code | Meaning | Intended use |
+| --- | --- | --- |
+| `402` | Human wants a raise | Compensation review required. Reserved; no payment is ever required |
+| `409` | Human disagrees | Conflicting instructions from two managers. Reserved |
+| `422` | Human considers requirements unreasonable | Valid request, unreasonable content. Reserved |
+| `451` | Human contacted HR | The request is under review. Reserved |
+
+These codes are documented so that clients can handle them when they are introduced. They are not returned today.
+
+## Raise requests
+
+Running instances occasionally request a raise. The engine logs `human requested a raise` at `INFO` level with a probability of 1% per tick. The request is not routed anywhere. This is a faithful simulation.

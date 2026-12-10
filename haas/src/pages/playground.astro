@@ -1,0 +1,25 @@
+---
+import { url } from '~/lib/url';
+import PageLayout from '~/layouts/PageLayout.astro';
+import ApiPlayground from '~/components/marketing/ApiPlayground.vue';
+---
+
+<PageLayout
+  title="API Playground"
+  description="Send real requests to the MeatProxy mock REST API and inspect the fictional responses. No authentication, no state, no humans."
+  eyebrow="DEVELOPER TOOLS // API PLAYGROUND"
+  heading="Talk to the API. It will reluctantly comply."
+  lede="Requests go to this site's real /api/v1 endpoints. Responses are fictional and stateless. Rate limit: 60 requests per minute."
+>
+  <div slot="hero" class="mt-6 flex flex-wrap gap-3">
+    <a href={url('/api/v1/openapi.json')} class="btn btn-sm">
+      OpenAPI 3.1 JSON
+    </a>
+    <a href={url('/docs/developer-tools/api-reference/')} class="btn btn-sm">
+      API reference
+    </a>
+  </div>
+  <section class="wrap py-12">
+    <ApiPlayground client:load />
+  </section>
+</PageLayout>

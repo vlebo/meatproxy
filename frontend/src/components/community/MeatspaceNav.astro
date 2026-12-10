@@ -1,0 +1,70 @@
+---
+const me = Astro.locals.me;
+const path = Astro.url.pathname;
+// Meatspace only: every link stays inside the section, so the sidebar never vanishes under you. Site-wide places
+// (Wall, Guestbook, MeatLab...) live in the top navigation.
+const links = [
+  ['/meatspace', 'Lobby'],
+  ['/meatspace/channels', 'Discussions'],
+  ['/meatspace/quotes', 'MeatQuotes'],
+  ['/meatspace/search', 'Search'],
+];
+// Sub-pages light up their section: a thread or channel is under Discussions, a single quote under MeatQuotes.
+const current = (h: string) =>
+  path === h ||
+  (h === '/meatspace/channels' && /^\/meatspace\/(channel|thread)\//.test(path)) ||
+  (h === '/meatspace/quotes' && path.startsWith('/meatspace/quotes/'));
+---
+
+<nav class="left panel" aria-label="Meatspace">
+  <div class="bar">
+    <span>The network</span>
+  </div>
+  <ul>
+    {links.map(([h, l]) => (
+      <li>
+        <a href={h} aria-current={current(h) ? 'page' : undefined}>
+          {l}
+        </a>
+      </li>
+    ))}
+  </ul>
+  {me.authenticated && (
+    <>
+      <div class="bar">
+        <span>Your meat</span>
+      </div>
+      <ul>
+        <li>
+          <a href={`/meat/${me.username}#guestbook`}>My Guestbook</a>
+        </li>
+        <li>
+          <a href="/settings/bookmarks">Bookmarks</a>
+        </li>
+      </ul>
+    </>
+  )}
+  <div class="body">
+    <a class="btn small" href="/random">
+      Take me somewhere weird
+    </a>
+  </div>
+</nav>
+<style>
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.4rem 0;
+  }
+  li a {
+    display: block;
+    padding: 0.3rem 0.8rem;
+    font: 0.85rem var(--f-mono);
+    text-decoration: none;
+    color: var(--ink);
+  }
+  li a[aria-current='page'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+</style>

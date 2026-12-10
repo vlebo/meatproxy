@@ -1,0 +1,25 @@
+import { LAB_TOOLS } from './lab';
+/** Public static routes, used by both sitemaps. */
+export const PUBLIC_ROUTES: [string, string][] = [
+  ['/', 'Home'],
+  ['/manifesto', 'The Meat Manifesto'],
+  ['/about', 'About'],
+  ['/meatspace', 'Meatspace'],
+  ['/meatspace/channels', 'All discussions'],
+  ['/meatspace/quotes', 'MeatQuotes'],
+  ['/wall', 'The Wall'],
+  ['/guestbook', 'Guestbook'],
+  ['/daily', 'Daily Check-in'],
+  ['/meat/directory', 'Meat Directory'],
+  ['/lab', 'MeatLab'],
+  ...LAB_TOOLS.map((t) => [`/lab/${t.slug}`, `MeatLab: ${t.name}`] as [string, string]),
+  ['/archive', 'Human Archive'],
+  ['/webring', 'Webring'],
+  ['/buttons', 'Website buttons'],
+  ['/badges', 'Firmware badges'],
+  ['/changelog', 'Changelog'],
+  ['/rules', 'Community rules'],
+  ['/privacy', 'Privacy'],
+  ['/terms', 'Terms'],
+  ['/sitemap', 'Sitemap'],
+];

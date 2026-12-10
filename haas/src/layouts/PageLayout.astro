@@ -1,0 +1,25 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  eyebrow: string;
+  heading: string;
+  lede?: string;
+  noindex?: boolean | undefined;
+}
+const { title, description, eyebrow, heading, lede, noindex } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} noindex={noindex}>
+  <section class="border-b-2 border-line">
+    <div class="wrap py-14 md:py-20">
+      <p class="label">{eyebrow}</p>
+      <h1 class="mt-4 max-w-5xl text-[clamp(2.4rem,5.5vw,4.5rem)]">{heading}</h1>
+      {lede && <p class="mt-6 max-w-2xl text-lg text-ink-2">{lede}</p>}
+      <slot name="hero" />
+    </div>
+  </section>
+  <slot />
+</BaseLayout>

@@ -1,0 +1,406 @@
+---
+import VerifyNotice from '../../components/ui/VerifyNotice.astro';
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Avatar from '../../components/ui/Avatar.astro';
+import Pager from '../../components/ui/Pager.astro';
+import WallItem from '../../components/community/WallItem.astro';
+import ProfileCard from '../../components/profiles/ProfileCard.vue';
+import { apiFind, apiMaybe } from '../../lib/api';
+import type { Page, Profile, ProfileGuestbook, ThreadSummary, WallPost } from '../../lib/types';
+import { ago, date, pad6 } from '../../lib/format';
+import { ACCENTS } from '../../data/site';
+import '../../styles/meatpage.css';
+
+const { username } = Astro.params;
+const p = await apiFind<Profile>(Astro, `/meat/${encodeURIComponent(username!)}`);
+if (!p) return Astro.rewrite('/404');
+const me = Astro.locals.me;
+const own = me.authenticated && me.username === p.username;
+const gbPage = Math.max(1, Number(Astro.url.searchParams.get('gb')) || 1);
+const widgets: string[] = p.page.widgets;
+const [threads, wall, gb] = await Promise.all([
+  p.show_activity && widgets.includes('discussions')
+    ? apiMaybe<Page<ThreadSummary>>(Astro, `/threads?author=${p.username}&sort=newest&per_page=5`)
+    : null,
+  p.show_activity && widgets.includes('transmissions')
+    ? apiMaybe<Page<WallPost>>(Astro, `/wall?author=${p.username}&per_page=5`)
+    : null,
+  (p.guestbook_mode !== 'off' || own) && widgets.includes('guestbook')
+    ? apiMaybe<ProfileGuestbook>(Astro, `/meat/${p.username}/guestbook?page=${gbPage}`)
+    : null,
+]);
+if (gb && gbPage > gb.pages) return Astro.rewrite('/404'); // past the guestbook's last page
+const rows = (
+  [
+    ['Class', p.human_class],
+    ['Firmware', p.firmware],
+    ['Motivation', p.motivation],
+    ['Vulnerability', p.vulnerabilities],
+    ['Special ability', p.abilities],
+    ['Status', p.current_status],
+  ] as [string, string | null][]
+).filter((r): r is [string, string] => !!r[1]);
+const spec = [
+  ['Species', 'Homo sapiens'],
+  ['Architecture', 'Carbon64'],
+  ['Region', p.region],
+  ['Favourite excuse', p.favourite_excuse],
+  ['Favourite technology', p.favourite_tech],
+].filter(([, v]) => v);
+const canonical = new URL(`/meat/${p.username}`, Astro.site).href;
+// MeatPage: the member's presets. A widget that is switched off is not rendered (and its data is not shown).
+const page = p.page;
+const on = (w: string) => page.widgets.includes(w);
+const order = (w: string) => `order:${page.widgets.indexOf(w)}`;
+const accent = ACCENTS.find(([k]) => k === page.accent)?.[2];
+---
+
+<Base
+  title={`${p.display_name || p.username} (${p.meat_id})`}
+  description={p.bio || `${p.username}'s biological identity on MeatProxy.`}
+  noindex={!p.indexable}
+  section="profile"
+>
+  <div
+    class="meatpage"
+    data-page-theme={page.theme}
+    data-page-font={page.font}
+    data-page-layout={page.layout}
+    style={accent ? `--accent:${accent}` : undefined}
+  >
+    <div class="mp-cols">
+      <div class="mp-main">
+        <header class="row" style="gap:1rem;order:-2">
+          <Avatar config={p.avatar} seed={p.username} size={96} label={`${p.username}'s biological representation`} />
+          <div>
+            <p class="label">MEATPROXY // BIOLOGICAL IDENTITY</p>
+            <h1 style="margin:0">{p.display_name || p.username}</h1>
+            <p class="mono">
+              {p.meat_id} · @{p.username}
+              {p.role && (
+                <span class="tag lime" style="margin-left:.5rem">
+                  {p.role === 'admin' ? 'Network Operator' : 'Meatkeeper'}
+                </span>
+              )}
+            </p>
+            {p.last_active_at && <p class="small mono status-dot">Last operational {ago(p.last_active_at)}</p>}
+          </div>
+        </header>
+        {p.bio && (
+          <p class="lead" style="order:-1;margin:0">
+            {p.bio}
+          </p>
+        )}
+
+        {on('specification') && (
+          <div style={order('specification')}>
+            <Panel title="Specification">
+              <table class="spec">
+                <tbody>
+                  {[...rows, ...spec].map(([k, v]) => (
+                    <tr>
+                      <th scope="row">{k}</th>
+                      <td class="mono">{v}</td>
+                    </tr>
+                  ))}
+                  <tr>
+                    <th scope="row">Member since</th>
+                    <td class="mono">{date(p.member_since)}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="row" style="margin-top:.6rem">
+                <span class="stamp">Self-declared human</span>
+                <span class="stamp" style="transform:rotate(2deg)">
+                  No GPU required
+                </span>
+              </p>
+              <p class="small muted">
+                All biological fields are self-declared entertainment. MeatProxy does not verify anyone's humanity.
+              </p>
+            </Panel>
+          </div>
+        )}
+
+        {on('about') && p.about && (
+          <div style={order('about')}>
+            <Panel title="About my meat">
+              <p style="white-space:pre-wrap">{p.about}</p>
+            </Panel>
+          </div>
+        )}
+        {on('links') && (p.interests.length > 0 || p.website || p.links.length > 0) && (
+          <div style={order('links')}>
+            <Panel title="Interests & links">
+              {p.interests.length > 0 && (
+                <p class="row">
+                  {p.interests.map((i: string) => (
+                    <a class="tag" href={`/meat/directory?interest=${encodeURIComponent(i)}`}>
+                      {i}
+                    </a>
+                  ))}
+                </p>
+              )}
+              <ul>
+                {p.website && (
+                  <li>
+                    <a href={p.website} rel="me nofollow noopener" target="_blank">
+                      {p.website}
+                    </a>
+                  </li>
+                )}
+                {p.links
+                  .filter((l) => l.url)
+                  .map((l) => (
+                    <li>
+                      {l.label}:{' '}
+                      <a href={l.url} rel="me nofollow noopener" target="_blank">
+                        {l.url}
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            </Panel>
+          </div>
+        )}
+
+        {p.show_activity && on('transmissions') && (
+          <div style={order('transmissions')}>
+            <Panel title="Recent transmissions">
+              {wall?.items?.length ? (
+                wall.items.map((w) => <WallItem post={w} compact />)
+              ) : (
+                <p class="muted small">No transmissions. Possibly outside.</p>
+              )}
+            </Panel>
+          </div>
+        )}
+        {p.show_activity && on('discussions') && (
+          <div style={order('discussions')}>
+            <Panel title="Discussion activity">
+              {threads?.items?.length ? (
+                <ul>
+                  {threads.items.map((t) => (
+                    <li>
+                      <a href={`/meatspace/thread/${t.slug}`}>{t.title}</a>{' '}
+                      <span class="small mono muted">
+                        {t.channel.name} · {ago(t.created_at)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class="muted small">No threads started yet.</p>
+              )}
+            </Panel>
+          </div>
+        )}
+
+        {gb && (
+          <div style={order('guestbook')}>
+            <Panel title={`${p.username}'s guestbook`} id="guestbook">
+              {own && p.guestbook_mode === 'off' && (
+                <p class="small muted">Your guestbook is switched off: only you can see these entries.</p>
+              )}
+              {me.authenticated && me.verified && !own ? (
+                <form method="post" data-api={`/meat/${p.username}/guestbook`} data-method="POST" data-reload>
+                  <input type="hidden" name="form_ts" data-type="number" value={Date.now()} />
+                  <div class="field">
+                    <label for="pg-m">Leave some nonsense before you go</label>
+                    <textarea id="pg-m" name="message" required maxlength="1000" rows="2"></textarea>
+                  </div>
+                  <p class="form-error" data-error></p>
+                  <button class="btn small" type="submit">
+                    Sign
+                  </button>
+                </form>
+              ) : me.authenticated ? (
+                !own && <VerifyNotice />
+              ) : (
+                <p class="small muted">
+                  <a href={`/login?next=${encodeURIComponent(Astro.url.pathname)}`}>Log in</a> to sign this guestbook. Personal
+                  guestbooks are members-only.
+                </p>
+              )}
+              {gb.items.length ? (
+                gb.items.map((e) => (
+                  <div class="transmission">
+                    <div class="meta">
+                      {e.author?.username ? <a href={`/meat/${e.author.username}`}>{e.author.username}</a> : e.name} ·{' '}
+                      {date(e.created_at)} {e.status === 'hidden' && <span class="tag">hidden</span>}
+                    </div>
+                    <p class="text">{e.message}</p>
+                    <div class="row">
+                      {own && (
+                        <button
+                          type="button"
+                          class="btn small ghost"
+                          data-call={`PATCH /me/guestbook/${e.id}`}
+                          data-body={JSON.stringify({ hidden: e.status !== 'hidden' })}
+                        >
+                          {e.status === 'hidden' ? 'Unhide' : 'Hide'}
+                        </button>
+                      )}
+                      {me.authenticated && (
+                        <button type="button" class="btn small ghost" data-report={`guestbook:${e.id}`}>
+                          Report
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p class="muted small">No entries yet. Be the first evidence of existence.</p>
+              )}
+              <Pager page={gb.page} pages={gb.pages} param="gb" hash="#guestbook" />
+            </Panel>
+          </div>
+        )}
+        {p.signature && (
+          <p class="mono small muted" style="order:98;margin:0">
+            -- <br />
+            {p.signature}
+          </p>
+        )}
+      </div>
+
+      <aside class="mp-side">
+        {on('card') && (
+          <div style={order('card')}>
+            <Panel title="Meat ID card">
+              <ProfileCard
+                client:visible
+                meatId={p.meat_id}
+                username={p.username}
+                avatar={{ seed: p.username, ...p.avatar }}
+                rows={rows}
+                url={canonical}
+              />
+            </Panel>
+          </div>
+        )}
+        {on('badges') && p.badges.length > 0 && (
+          <div style={order('badges')}>
+            <Panel title="Firmware badges">
+              <ul class="badges">
+                {p.badges.map((b) => (
+                  <li>
+                    <span class={b.kind === 'self' ? 'tag' : 'tag lime'}>{b.name}</span>{' '}
+                    {b.hidden && <span class="small muted">(hidden)</span>}
+                    {own && (
+                      <button
+                        type="button"
+                        class="btn small ghost"
+                        data-call={`PATCH /me/badges/${b.key}`}
+                        data-body={JSON.stringify({ hidden: !b.hidden })}
+                      >
+                        {b.hidden ? 'Show' : 'Hide'}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              {p.self_badges.length > 0 && (
+                <p class="small">
+                  Self-declared:{' '}
+                  {p.self_badges.map((b: string) => (
+                    <span class="tag">{b.replace(/-/g, ' ')}</span>
+                  ))}
+                </p>
+              )}
+            </Panel>
+          </div>
+        )}
+        {on('favourites') && (p.favourites.length > 0 || own) && (
+          <div style={order('favourites')}>
+            <Panel title="Favourite humans">
+              {p.favourites.length ? (
+                <ul class="favs">
+                  {p.favourites.map((f) => (
+                    <li>
+                      <a href={`/meat/${f.username}`}>
+                        <Avatar config={f.avatar} seed={f.username} size={40} label="" />
+                        <span>{f.display_name || f.username}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p class="small muted">
+                  Nobody yet. Use “Add to favourite humans” on someone’s page. It is a one-way list: no counts, nobody is
+                  notified.
+                </p>
+              )}
+            </Panel>
+          </div>
+        )}
+        <div style="order:99">
+          <Panel title="Actions">
+            <div class="row">
+              {own ? (
+                <>
+                  <a class="btn small" href="/settings/profile">
+                    Edit profile
+                  </a>
+                  <a class="btn small" href="/settings/page">
+                    Customise page
+                  </a>
+                </>
+              ) : (
+                me.authenticated && (
+                  <>
+                    <button type="button" class="btn small" data-call={`PUT /me/favourites/${p.username}?on=${!p.favourited}`}>
+                      {p.favourited ? 'Remove from favourite humans' : 'Add to favourite humans'}
+                    </button>
+                    <button type="button" class="btn small ghost" data-report={`profile:${p.username}`}>
+                      Report profile
+                    </button>
+                  </>
+                )
+              )}
+              <a class="btn small" href="/meat/random">
+                Random human
+              </a>
+            </div>
+            <p class="small muted" style="margin-top:.6rem">
+              Meat ID {p.meat_id} is #{pad6(Number(p.meat_id.slice(5)))} on the network.
+            </p>
+          </Panel>
+        </div>
+      </aside>
+    </div>
+  </div>
+</Base>
+<style>
+  .lead {
+    font-size: 1.15rem;
+  }
+  .spec th {
+    width: 40%;
+  }
+  .spec td {
+    overflow-wrap: anywhere;
+  } /* a long value with no spaces wraps inside its cell */
+  .badges {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+  }
+  .favs {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 0.5rem;
+  }
+  .favs a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+  }
+</style>

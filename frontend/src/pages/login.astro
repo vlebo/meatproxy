@@ -1,0 +1,42 @@
+---
+import Narrow from '../layouts/Narrow.astro';
+import { safeNext } from '../lib/format';
+const next = safeNext(Astro.url.searchParams.get('next'), Astro.url);
+if (Astro.locals.me.authenticated) return Astro.redirect(next);
+const notice =
+  Astro.url.searchParams.get('reset') === '1'
+    ? 'Password changed. Log in with the new one.'
+    : next.includes('verified=1')
+      ? 'Email verified. Log in to continue.'
+      : // Sign-up lands here only when no account was created (the address was taken): the backend doesn't say which.
+        next.includes('email_changed=1')
+        ? 'Email address changed. Log in with the new one.'
+        : next.includes('joined=1')
+          ? 'Check your inbox. If that address already has an account, we sent it a message instead.'
+          : '';
+---
+
+<Narrow title="Login" kicker="Reconnect to the network" heading="Welcome back, meat.">
+  {notice && (
+    <p class="small mono" role="status">
+      {notice}
+    </p>
+  )}
+  <form method="post" data-api="/auth/login" data-method="POST" data-redirect={next} data-busy="Awaiting biological response...">
+    <div class="field">
+      <label for="l-i">Username or email</label>
+      <input id="l-i" name="identifier" type="text" required autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="l-p">Password</label>
+      <input id="l-p" name="password" type="password" required autocomplete="current-password" />
+    </div>
+    <p class="form-error" data-error role="alert"></p>
+    <button class="btn primary" type="submit">
+      Connect
+    </button>
+  </form>
+  <p class="small" style="margin-top:1rem">
+    <a href="/forgot-password">Forgot your password?</a> · New here? <a href="/join">Join the network</a>.
+  </p>
+</Narrow>

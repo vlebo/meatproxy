@@ -1,0 +1,53 @@
+{
+  "name": "meatproxy-haas",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Human as a Service. A satirical organic compute infrastructure provider.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "node ./server.mjs",
+    "start": "node ./server.mjs",
+    "check": "astro check",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.10",
+    "@astrojs/node": "^11.1.15",
+    "@astrojs/sitemap": "^3.7.7",
+    "@astrojs/starlight": "^0.43.2",
+    "@astrojs/vue": "^7.1.6",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@fontsource/space-grotesk": "^5.3.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "astro": "^7.4.14",
+    "lucide-vue-next": "^1.0.0",
+    "tailwindcss": "^4.3.5",
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "eslint-plugin-vue": "^10.13.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "prettier-plugin-astro": "^1.1.2",
+    "typescript": "~6.0",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2",
+    "vue-eslint-parser": "^10.5.1"
+  }
+}

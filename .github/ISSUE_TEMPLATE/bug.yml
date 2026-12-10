@@ -1,0 +1,38 @@
+name: Bug report
+description: Something does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Security problems go to the private vulnerability report (see the link on the previous page), not here.
+  - type: dropdown
+    id: app
+    attributes:
+      label: Which app?
+      options:
+        - The community (meatspace, wall, profiles, accounts, moderation)
+        - Human as a Service (/haas)
+        - Self-hosting (images, compose, configuration)
+        - Not sure
+    validations: { required: true }
+  - type: input
+    id: url
+    attributes:
+      label: Where
+      description: The page URL, or the version / commit you run if you self-host.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Go to ...\n2. Click ...\n3. ..."
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations: { required: true }
+  - type: textarea
+    id: context
+    attributes:
+      label: Browser, device, logs
+      description: Leave out passwords, tokens, email addresses and other personal data.

@@ -1,0 +1,105 @@
+---
+import Base from '../../layouts/Base.astro';
+import Avatar from '../../components/ui/Avatar.astro';
+import Pager from '../../components/ui/Pager.astro';
+import Empty from '../../components/ui/Empty.astro';
+import { api, qs } from '../../lib/api';
+import type { Directory } from '../../lib/types';
+import { date } from '../../lib/format';
+const sp = Astro.url.searchParams;
+const q = sp.get('q') ?? '',
+  human_class = sp.get('class') ?? '',
+  interest = sp.get('interest') ?? '';
+const page = Math.max(1, Number(sp.get('page')) || 1);
+const data = await api<Directory>(Astro, `/meat${qs({ q, human_class, interest, page })}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+---
+
+<Base
+  title="Biological Node Registry"
+  description="The MeatProxy member directory. No popularity, no followers."
+  section="meatspace"
+>
+  <p class="label">BIOLOGICAL NODE REGISTRY // OPT-IN DIRECTORY</p>
+  <h1>Meat Directory</h1>
+  <div class="row between">
+    <form method="get" class="row" role="search">
+      <label for="d-q" class="sr-only">
+        Username
+      </label>
+      <input id="d-q" name="q" type="search" value={q} placeholder="Username" maxlength="48" style="width:auto" />
+      <label for="d-c" class="sr-only">
+        Human class
+      </label>
+      <select id="d-c" name="class" style="width:auto">
+        <option value="">Any class</option>
+        {data.classes.map((c: string) => (
+          <option selected={c === human_class}>{c}</option>
+        ))}
+      </select>
+      <label for="d-i" class="sr-only">
+        Interest
+      </label>
+      <input id="d-i" name="interest" value={interest} placeholder="Interest" maxlength="32" style="width:auto" />
+      <button class="btn small" type="submit">
+        Filter
+      </button>
+    </form>
+    <a class="btn primary" href="/meat/random">
+      Discover a Random Human
+    </a>
+  </div>
+  <p class="small muted">Newest first. Only humans who opted in appear here.</p>
+  {data.items.length === 0 ? (
+    <Empty title="No humans detected.">They may have gone outside.</Empty>
+  ) : (
+    <ul class="cards">
+      {data.items.map((u) => (
+        <li class="panel">
+          <div class="body">
+            <div class="row">
+              <Avatar config={u.avatar} seed={u.username} size={48} />
+              <div>
+                <a href={`/meat/${u.username}`}>
+                  <strong>{u.username}</strong>
+                </a>
+                <br />
+                <span class="label">{u.meat_id}</span>
+              </div>
+            </div>
+            {u.human_class && (
+              <p class="small mono" style="margin:.5rem 0 0">
+                {u.human_class}
+              </p>
+            )}
+            {u.bio && (
+              <p class="small" style="margin:.4rem 0 0">
+                {u.bio}
+              </p>
+            )}
+            {u.website && (
+              <p class="small" style="margin:.4rem 0 0">
+                <a href={u.website} rel="nofollow noopener" target="_blank">
+                  {u.website.replace(/^https?:\/\//, '')}
+                </a>
+              </p>
+            )}
+            <p class="label" style="margin-top:.5rem">
+              Joined {date(u.member_since)}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )}
+  <Pager page={data.page} pages={data.pages} params={{ q, class: human_class, interest }} />
+</Base>
+<style>
+  .cards {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  }
+</style>

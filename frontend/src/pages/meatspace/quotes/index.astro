@@ -1,0 +1,81 @@
+---
+import VerifyNotice from '../../../components/ui/VerifyNotice.astro';
+import Base from '../../../layouts/Base.astro';
+import Panel from '../../../components/ui/Panel.astro';
+import Pager from '../../../components/ui/Pager.astro';
+import Empty from '../../../components/ui/Empty.astro';
+import MeatspaceNav from '../../../components/community/MeatspaceNav.astro';
+import QuoteItem from '../../../components/community/QuoteItem.astro';
+import { api } from '../../../lib/api';
+import type { Page, Quote } from '../../../lib/types';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Page<Quote>>(Astro, `/quotes?page=${page}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+const me = Astro.locals.me;
+---
+
+<Base title="MeatQuotes" description="Memorable human conversations, preserved. Our own Bash.org." section="meatspace">
+  <div class="grid-3">
+    <MeatspaceNav />
+    <div class="stack" style="min-width:0">
+      <p class="label">
+        <a href="/meatspace">Meatspace</a> / MeatQuotes
+      </p>
+      <h1>Some conversations deserve to outlive the chat log.</h1>
+      <p class="muted">
+        Funny exchanges from IRC, Slack, terminals and real life, submitted by humans and checked by a Meatkeeper before they
+        appear. Newest first.
+      </p>
+      {data.items.length === 0 ? (
+        <Empty title="No quotes yet.">Humanity is being unusually sensible. Submit the first one.</Empty>
+      ) : (
+        data.items.map((q) => <QuoteItem q={q} />)
+      )}
+      <Pager page={data.page} pages={data.pages} />
+    </div>
+    <aside class="stack">
+      <Panel title="Random quote" tone="dark">
+        <a class="btn small primary" href="/meatspace/quotes/random">
+          Random Quote
+        </a>
+      </Panel>
+      <Panel title="Submit a quote" right={'<a href="/api/v1/feeds/quotes.xml">RSS</a>'}>
+        {me.authenticated && me.verified ? (
+          <form method="post" data-api="/quotes/submissions" data-method="POST" data-reset>
+            <div class="field">
+              <label for="q-b">Quote</label>
+              <textarea
+                id="q-b"
+                name="body"
+                required
+                minlength="10"
+                maxlength="2000"
+                rows="6"
+                placeholder={'<manager> Can we replace DevOps with AI?\n<sysadmin> Who gives it production access?'}
+              ></textarea>
+            </div>
+            <div class="field">
+              <label for="q-c">Where it happened (optional)</label>
+              <input id="q-c" name="context" maxlength="140" placeholder="#ops, standup, family dinner" data-nullable />
+            </div>
+            <label class="check small">
+              <input type="checkbox" name="credit_submitter" /> Credit me as the submitter
+            </label>
+            <p class="small muted">Remove real names, emails and anything private first. Quotes go live after review.</p>
+            <p class="form-error" data-error role="alert"></p>
+            <p class="form-ok" data-ok role="status"></p>
+            <button class="btn primary small" type="submit">
+              Submit quote
+            </button>
+          </form>
+        ) : me.authenticated ? (
+          <VerifyNotice />
+        ) : (
+          <p class="small">
+            <a href="/login?next=/meatspace/quotes">Log in</a> to submit a quote.
+          </p>
+        )}
+      </Panel>
+    </aside>
+  </div>
+</Base>

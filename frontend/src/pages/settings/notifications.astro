@@ -1,0 +1,53 @@
+---
+import Settings from '../../layouts/Settings.astro';
+import { api } from '../../lib/api';
+import type { Preferences } from '../../lib/types';
+const prefs = await api<Preferences>(Astro, '/me/preferences');
+const kinds = [
+  ['thread_reply', 'Replies to my threads'],
+  ['wall_reply', 'Replies to my transmissions'],
+  ['subscription', 'Replies in discussions I subscribed to'],
+  ['guestbook', 'New entries in my personal guestbook'],
+  ['submission', 'Approved archive and webring submissions'],
+];
+---
+
+<Settings title="Signals (notifications)">
+  <form
+    method="post"
+    id="sig"
+    data-api="/me/preferences"
+    data-method="PATCH"
+    data-success="Signal preferences saved."
+    class="panel"
+  >
+    <div class="body">
+      <p class="small muted">
+        In-app only. No push notifications, no "we miss you" emails, no reaction pings. Moderation signals about your own content
+        are always delivered.
+      </p>
+      {kinds.map(([k, l]) => (
+        <label class="check">
+          <input type="checkbox" class="sk" data-skip value={k} checked={prefs.signal_prefs[k] !== false} /> {l}
+        </label>
+      ))}
+      <input type="hidden" name="signal_prefs" data-type="json" id="sp-out" />
+      <p class="form-error" data-error></p>
+      <p class="form-ok" data-ok></p>
+      <button class="btn primary" type="submit">
+        Save
+      </button>
+    </div>
+  </form>
+</Settings>
+<script>
+  const form = document.getElementById('sig')!;
+  const out = document.getElementById('sp-out') as HTMLInputElement;
+  const sync = () => {
+    out.value = JSON.stringify(
+      Object.fromEntries([...document.querySelectorAll<HTMLInputElement>('.sk')].map((c) => [c.value, c.checked])),
+    );
+  };
+  sync();
+  form.addEventListener('change', sync);
+</script>

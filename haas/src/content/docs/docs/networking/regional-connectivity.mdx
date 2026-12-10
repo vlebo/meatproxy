@@ -1,0 +1,71 @@
+---
+title: Regional connectivity
+description: Latency, operating hours and collaboration patterns between MeatProxy regions, including time zones and edge locations.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+MeatProxy regions are connected by the global internet and by the shared belief that someone in another region is handling it. This page describes the latency characteristics of each region and the constraints of cross-region collaboration.
+
+## Region latency
+
+Each region reports its own intra-region latency. These values come from the region catalog and are also returned by `GET /api/v1/regions`.
+
+| Region | Name | Latency | Operating hours |
+| --- | --- | --- | --- |
+| `eu-west-pub-1` | European Pub | 2–5 min (one more round) | 11:00–23:00 local, extended on match days |
+| `eu-central-office-1` | Central European Office | Low, provided requests are submitted in triplicate | 08:00–16:30, strictly |
+| `eu-south-beach-1` | Mediterranean Beach | Weather dependent | Seasonal. Approximately May to September |
+| `us-east-cubicle-1` | North American Cubicle | 1 business day | 09:00–17:00, emails until 23:00 |
+| `us-west-garage-1` | Silicon Valley Garage | Very low, until the pitch meeting | Always. Nobody knows when they sleep |
+| `ap-south-coffee-1` | Asia Pacific Coffee Shop | Low, unless the Wi-Fi password changed | 07:00–22:00 |
+| `ap-northeast-office-1` | Pacific Office | Very low | 09:00 until the manager leaves |
+| `home-office-1` | Distributed Home Office | Low, but status shows "away" after 5 minutes | Flexible |
+| `moon-1` | Moon | 1.3 light-seconds | Coming eventually |
+
+`moon-1` has the most predictable latency of any region. It is also the only region where that latency is limited by physics rather than by people.
+
+## Cross-region collaboration
+
+Communication between regions is constrained less by network latency than by overlapping operating hours. Two regions can only exchange synchronous traffic during the window when both are online.
+
+<Aside type="note">
+The overlap between `eu-central-office-1` (which stops at 16:30, strictly) and `us-west-garage-1` is small in practice. The garage is technically always online, but its availability for a call is limited to the period between pitch meetings.
+</Aside>
+
+Recommended patterns:
+
+- **Follow-the-sun handoff.** Each region completes its share of a workload and writes it down before going offline. The next region picks it up. This works well when the written handoff is complete, and turns into a round-trip of clarifying questions when it is not.
+- **Asynchronous by default.** Use the textual medium for cross-region traffic. See [Biological networking](/docs/networking/biological-networking/).
+- **Pinned meetings.** If a recurring cross-region meeting is required, rotate its time so that the inconvenience is distributed. Pinning it to one region's morning permanently is a form of regional throttling.
+
+## Edge locations
+
+`home-office-1` is MeatProxy's edge region. Instances there run on kitchen tables, in spare rooms and, in zone `home-office-1c`, in bed with the camera off. Edge instances are closer to the end user's dog and further from the coffee machine.
+
+Characteristics of edge compute:
+
+- **Lower physical interruption rate.** Nobody can stop by.
+- **Higher presence uncertainty.** Status shows "away" after five minutes; instances may appear to be working while actually being on mute, and the reverse is equally true.
+- **Self-managed caffeine.** No shared supply. No shared outages either.
+- **Undefined lower body attire.** Outside the scope of any compliance framework.
+
+Provisioning with `remote_work: true` in any region logs `human has requested remote work`. The setting describes the instance's preference. It does not move the instance to `home-office-1`.
+
+## Inter-region failure modes
+
+| Failure | Cause | Mitigation |
+| --- | --- | --- |
+| Partition | A public holiday in one region only | Treat as a regional outage; see [Disaster recovery](/docs/operations/disaster-recovery/) |
+| Split brain | Two regions make the same decision differently during a partition | Designate a single decision owner per workload |
+| Clock skew | Daylight saving time changes on different dates | None. The biological clock cannot be synchronized using NTP |
+| Asymmetric routing | Requests go through a manager in one direction but not the other | Document escalation paths |
+| Seasonal capacity loss | `eu-south-beach-1` outside approximately May to September | Do not place year-round workloads in seasonal regions |
+
+## Region selection for latency-sensitive work
+
+- Incident response: `us-west-garage-1` or `ap-northeast-office-1`. Both report very low latency. The garage will pivot the incident into a product.
+- Bureaucratic workflows: `eu-central-office-1`. Latency is low, provided every request carries the correct form number.
+- Requirements gathering: not `eu-west-pub-1` after 21:00. Requirements gathered there are not persisted.

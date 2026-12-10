@@ -1,0 +1,125 @@
+---
+import VerifyNotice from '../../components/ui/VerifyNotice.astro';
+import Base from '../../layouts/Base.astro';
+import Empty from '../../components/ui/Empty.astro';
+import Pager from '../../components/ui/Pager.astro';
+import WallItem from '../../components/community/WallItem.astro';
+import { api } from '../../lib/api';
+import type { Page, WallPost } from '../../lib/types';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Page<WallPost>>(Astro, `/wall?page=${page}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+const me = Astro.locals.me;
+const prompts = [
+  'What is your current firmware status?',
+  'Report a human error.',
+  'What unnecessary thing did you build today?',
+  'What are you avoiding?',
+  'What did you learn from another human?',
+  'What was your latest production incident?',
+  'What is your favourite useless fact?',
+];
+const prompt = prompts[new Date().getUTCDate() % prompts.length];
+---
+
+<Base
+  title="The Wall"
+  description="Short human transmissions. Leave a thought. It doesn't need to become content."
+  section="wall"
+>
+  <div class="grid-2">
+    <div>
+      <p class="label">THE WALL // PUBLIC TRANSMISSION LOG // CHRONOLOGICAL</p>
+      <h1>The Wall</h1>
+      <p class="muted">Leave a thought. It doesn't need to become content.</p>
+      {me.authenticated && me.verified ? (
+        <form
+          method="post"
+          data-api="/wall"
+          data-method="POST"
+          data-reload={page === 1 ? '' : undefined}
+          data-redirect={page === 1 ? undefined : '/wall'}
+          class="composer terminal"
+        >
+          <label for="w-b" class="dim">
+            {me.username}@meatproxy:~$ transmit <span class="small">(optional prompt: {prompt})</span>
+          </label>
+          <textarea
+            id="w-b"
+            name="body"
+            maxlength="500"
+            required
+            rows="3"
+            placeholder="Spent three hours automating a task that takes four minutes..."
+          ></textarea>
+          <div class="row between">
+            <span class="dim small" id="w-count">
+              0/500
+            </span>
+            <button class="btn primary small" type="submit">
+              Transmit
+            </button>
+          </div>
+          <p class="form-error" data-error role="alert"></p>
+        </form>
+      ) : me.authenticated ? (
+        <VerifyNotice />
+      ) : (
+        <p class="empty">
+          <a href="/join">Join the network</a> to leave a transmission. Reading is open to all humans.
+        </p>
+      )}
+      <div class="row between" style="margin:1rem 0 0">
+        <a class="btn small" href="/wall">
+          Check for new transmissions
+        </a>
+        <a class="small mono" href="/api/v1/feeds/wall.xml">
+          RSS
+        </a>
+      </div>
+      <div class="log">
+        {data.items.length ? (
+          data.items.map((p) => <WallItem post={p} />)
+        ) : (
+          <Empty title="No transmissions detected.">Humanity appears to be outside.</Empty>
+        )}
+      </div>
+      <Pager page={data.page} pages={data.pages} />
+    </div>
+    <aside class="panel">
+      <div class="bar">
+        <span>Not Twitter</span>
+      </div>
+      <div class="body small">
+        <p>
+          The Wall is a shoutbox. Newest posts are on top, 25 to a page and when you reach the last page you have read everything.
+        </p>
+        <p>Max 500 characters. Replies go one level deep. Be nice.</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  // Delegated, so the counter keeps working after an in-place refresh replaces #main.
+  document.addEventListener('input', (e) => {
+    const t = e.target as HTMLTextAreaElement;
+    if (t.id === 'w-b') document.getElementById('w-count')!.textContent = `${t.value.length}/500`;
+  });
+</script>
+<style>
+  .composer {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+  .composer textarea {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--border);
+    font-family: var(--f-mono);
+  }
+  .log {
+    border-top: 2px solid var(--border);
+    margin-top: 0.6rem;
+  }
+</style>

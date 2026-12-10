@@ -1,0 +1,427 @@
+---
+import VerifyNotice from '../../../components/ui/VerifyNotice.astro';
+import MeatspaceNav from '../../../components/community/MeatspaceNav.astro';
+import Base from '../../../layouts/Base.astro';
+import Pager from '../../../components/ui/Pager.astro';
+import Avatar from '../../../components/ui/Avatar.astro';
+import Reactions from '../../../components/ui/Reactions.astro';
+import Empty from '../../../components/ui/Empty.astro';
+import { api, apiFind, apiMaybe, qs } from '../../../lib/api';
+import type { Channel, Page, Reply, Thread, UnreadAt } from '../../../lib/types';
+import { date, utcTime } from '../../../lib/format';
+
+const { slug } = Astro.params;
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const me = Astro.locals.me;
+// "First unread" links from thread lists: land on the page and post where this member stopped reading.
+if (Astro.url.searchParams.has('unread')) {
+  const at = me.authenticated ? await apiMaybe<UnreadAt>(Astro, `/threads/${encodeURIComponent(slug!)}/unread`) : null;
+  const base = `/meatspace/thread/${encodeURIComponent(slug!)}`;
+  return Astro.redirect(at ? `${base}${at.page > 1 ? `?page=${at.page}` : ''}#${at.anchor}` : base);
+}
+const staff = me.authenticated && (me.role === 'moderator' || me.role === 'admin');
+// All three at once: the replies endpoint takes the slug too, so it needn't wait for the thread.
+const [t, repliesOrNull, channels] = await Promise.all([
+  apiFind<Thread>(Astro, `/threads/${encodeURIComponent(slug!)}`),
+  apiFind<Page<Reply>>(Astro, `/threads/${encodeURIComponent(slug!)}/replies${qs({ page })}`),
+  staff ? api<Channel[]>(Astro, '/channels') : [],
+]);
+if (!t) return Astro.rewrite('/404');
+if (t.slug !== slug || !repliesOrNull) return Astro.redirect(`/meatspace/thread/${t.slug}`, 301);
+const replies = repliesOrNull;
+if (page > replies.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200 (a backend 404 would 301 to page 1)
+// A new reply is the (total+1)th: when that is on a later page, go there after posting instead of reloading this one.
+const replyPage = Math.ceil((replies.total + 1) / replies.per_page);
+const byId = new Map(replies.items.map((r) => [r.id, r]));
+const posts = [
+  {
+    ...t,
+    id: t.id,
+    kind: 'thread',
+    position: 0,
+    can_edit: t.can_edit,
+    visibility: t.visibility,
+    quote_reply_id: null,
+    quote_page: undefined,
+  },
+  ...replies.items.map((r) => ({ ...r, kind: 'reply' })),
+].filter((_, i) => i > 0 || page === 1);
+const mod = (action: string, extra: object = {}, reason = true) => ({
+  call: 'POST /admin/moderation/actions',
+  body: JSON.stringify({ action, target_type: 'thread', target_id: t.id, ...extra }),
+  reason,
+});
+---
+
+<Base title={t.title} description={t.body_md.slice(0, 160)} section="meatspace">
+  <div class="grid-nav">
+    <MeatspaceNav />
+    <div style="max-width:960px;min-width:0">
+      <p class="label">
+        <a href="/meatspace">Meatspace</a> / <a href={`/meatspace/channel/${t.channel.slug}`}>{t.channel.name}</a> / thread #
+        {t.number}
+      </p>
+      <h1>{t.title}</h1>
+      <div class="row small mono muted">
+        <span>Started {date(t.created_at)}</span>
+        <span>· {t.reply_count} replies</span>
+        {t.locked && <span class="tag">Locked</span>}
+        {t.pinned && <span class="tag lime">Pinned</span>}
+        {t.visibility === 'hidden' && <span class="tag warn">Hidden by moderation</span>}
+        {me.authenticated && (
+          <>
+            {me.verified && (
+              <button type="button" class="btn small ghost" data-call={`PUT /threads/${t.id}/subscription?on=${!t.subscribed}`}>
+                {t.subscribed ? 'Unsubscribe' : 'Subscribe'}
+              </button>
+            )}
+            <button type="button" class="btn small ghost" data-call={`PUT /threads/${t.id}/bookmark?on=${!t.bookmarked}`}>
+              {t.bookmarked ? 'Remove bookmark' : 'Bookmark'}
+            </button>
+          </>
+        )}
+      </div>
+
+      {staff && (
+        <details class="panel modbar">
+          <summary class="label">Meatkeeper tools</summary>
+          <div class="body row">
+            {(() => {
+              const a = mod(t.locked ? 'unlock' : 'lock', {}, !t.locked);
+              return (
+                <button
+                  type="button"
+                  class="btn small"
+                  data-call={a.call}
+                  data-body={a.body}
+                  data-reason={a.reason ? '' : undefined}
+                >
+                  {t.locked ? 'Unlock' : 'Lock'}
+                </button>
+              );
+            })()}
+            {(() => {
+              const a = mod(t.pinned ? 'unpin' : 'pin');
+              return (
+                <button type="button" class="btn small" data-call={a.call} data-body={a.body}>
+                  {t.pinned ? 'Unpin' : 'Pin'}
+                </button>
+              );
+            })()}
+            {(() => {
+              const a = mod(t.visibility === 'hidden' ? 'restore' : 'hide');
+              return (
+                <button
+                  type="button"
+                  class="btn small danger"
+                  data-call={a.call}
+                  data-body={a.body}
+                  data-reason={t.visibility === 'hidden' ? undefined : ''}
+                >
+                  {t.visibility === 'hidden' ? 'Restore' : 'Hide'}
+                </button>
+              );
+            })()}
+            <form method="post" data-api="/admin/moderation/actions" data-method="POST" data-reload class="row">
+              <input type="hidden" name="action" value="move" />
+              <input type="hidden" name="target_type" value="thread" />
+              <input type="hidden" name="target_id" value={t.id} />
+              <label class="sr-only" for="mv-c">
+                Move to channel
+              </label>
+              <select id="mv-c" name="channel" style="width:auto">
+                {channels.map((c) => (
+                  <option value={c.slug} selected={c.slug === t.channel.slug}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <label class="sr-only" for="mv-r">
+                Reason
+              </label>
+              <input id="mv-r" name="reason" placeholder="Reason" required style="width:auto" />
+              <button class="btn small" type="submit">
+                Move
+              </button>
+              <span class="form-error" data-error></span>
+            </form>
+          </div>
+        </details>
+      )}
+
+      <ol class="posts">
+        {posts.map((p) => (
+          <li class="post panel" id={p.kind === 'reply' ? `r-${p.id}` : 'op'}>
+            <div class="bar">
+              <span>
+                {p.kind === 'thread' ? 'Original transmission' : `Reply #${p.position}`} · {date(p.created_at)}{' '}
+                {utcTime(p.created_at)}
+                {p.edited_at ? ' · edited' : ''}
+                {p.new && <span class="tag lime new">New</span>}
+              </span>
+              {p.kind === 'reply' && (
+                <a href={`#r-${p.id}`} aria-label="Permalink">
+                  #
+                </a>
+              )}
+            </div>
+            {p.visibility !== 'visible' ? (
+              <div class="body muted mono small">
+                [This {p.kind === 'thread' ? 'thread' : 'reply'} was{' '}
+                {p.visibility === 'deleted' ? 'deleted by its author' : 'hidden by a Meatkeeper'}.]
+                {staff && p.kind === 'reply' && p.visibility === 'hidden' && (
+                  <button
+                    type="button"
+                    class="btn small ghost"
+                    data-call="POST /admin/moderation/actions"
+                    data-body={JSON.stringify({ action: 'restore', target_type: 'reply', target_id: p.id })}
+                    data-reason=""
+                  >
+                    Restore
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div class="body postgrid">
+                <div class="who">
+                  <Avatar config={p.author?.avatar} seed={p.author?.username ?? 'former'} size={64} />
+                  {p.author?.username ? (
+                    <a href={`/meat/${p.author.username}`} class="mono">
+                      <strong>{p.author.username}</strong>
+                    </a>
+                  ) : (
+                    <span class="mono muted">Former Human</span>
+                  )}
+                  {p.author?.meat_id && <span class="label">{p.author.meat_id}</span>}
+                  {p.author?.human_class && <span class="small muted">{p.author.human_class}</span>}
+                  {p.author?.role && (
+                    <span class="tag lime">{p.author.role === 'admin' ? 'Network Operator' : 'Meatkeeper'}</span>
+                  )}
+                </div>
+                <div class="content">
+                  {p.quote_reply_id && byId.get(p.quote_reply_id)?.visibility === 'visible' && (
+                    <blockquote class="small">
+                      <a href={`#r-${p.quote_reply_id}`} class="mono">
+                        {byId.get(p.quote_reply_id)!.author?.username ?? 'Former Human'} wrote:
+                      </a>
+                      <div set:html={byId.get(p.quote_reply_id)!.body_html} />
+                    </blockquote>
+                  )}
+                  {p.quote_reply_id && byId.get(p.quote_reply_id) && byId.get(p.quote_reply_id)!.visibility !== 'visible' && (
+                    <p class="small mono muted">↳ in reply to a removed reply</p>
+                  )}
+                  {p.quote_reply_id && !byId.get(p.quote_reply_id) && (
+                    <p class="small mono muted">
+                      ↳ in reply to <a href={`?page=${p.quote_page ?? 1}#r-${p.quote_reply_id}`}>an earlier reply</a>
+                    </p>
+                  )}
+                  <div class="md prose" set:html={p.body_html} />
+                  {p.author?.signature && (
+                    <p class="sig small mono muted">
+                      -- <br />
+                      {p.author.signature}
+                    </p>
+                  )}
+                  <Reactions type={p.kind} id={p.id} reactions={p.reactions} />
+                  <div class="row small" style="margin-top:.6rem">
+                    {me.authenticated && me.verified && !t.locked && p.kind === 'reply' && (
+                      <button type="button" class="btn small ghost" data-quote={p.id} data-quote-who={p.author?.username ?? ''}>
+                        Quote
+                      </button>
+                    )}
+                    {me.authenticated && (
+                      <button type="button" class="btn small ghost" data-report={`${p.kind}:${p.id}`}>
+                        Report
+                      </button>
+                    )}
+                    {p.can_edit && p.kind === 'reply' && (
+                      <button
+                        type="button"
+                        class="btn small ghost"
+                        data-call={`DELETE /replies/${p.id}`}
+                        data-confirm="Delete this reply? A placeholder remains so the thread still makes sense."
+                      >
+                        Delete
+                      </button>
+                    )}
+                    {p.can_edit && p.kind === 'thread' && (
+                      <button
+                        type="button"
+                        class="btn small ghost"
+                        data-call={`DELETE /threads/${t.id}`}
+                        data-confirm="Delete this whole thread?"
+                        data-redirect="/meatspace"
+                      >
+                        Delete thread
+                      </button>
+                    )}
+                    {staff && p.kind === 'reply' && (
+                      <button
+                        type="button"
+                        class="btn small ghost"
+                        data-call="POST /admin/moderation/actions"
+                        data-body={JSON.stringify({ action: 'hide', target_type: 'reply', target_id: p.id })}
+                        data-reason=""
+                      >
+                        Hide
+                      </button>
+                    )}
+                  </div>
+                  {p.can_edit && (!t.locked || staff) && (
+                    <details class="edit">
+                      <summary class="small mono">Edit</summary>
+                      <form
+                        method="post"
+                        data-api={p.kind === 'thread' ? `/threads/${t.id}` : `/replies/${p.id}`}
+                        data-method="PATCH"
+                        data-reload
+                      >
+                        {p.kind === 'thread' && (
+                          <div class="field">
+                            <label for={`et-${p.id}`}>Title</label>
+                            <input id={`et-${p.id}`} name="title" value={t.title} minlength="3" maxlength="140" required />
+                          </div>
+                        )}
+                        <div class="field">
+                          <label for={`eb-${p.id}`}>Content</label>
+                          <textarea
+                            id={`eb-${p.id}`}
+                            name="body"
+                            data-type="md"
+                            maxlength="20000"
+                            rows="8"
+                            required
+                          >{p.body_md}</textarea>
+                        </div>
+                        <p class="form-error" data-error></p>
+                        <button class="btn small" type="submit">
+                          Save edit
+                        </button>
+                      </form>
+                    </details>
+                  )}
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      {replies.total === 0 && <Empty title="Nobody has replied.">They may be in a meeting.</Empty>}
+      <Pager page={replies.page} pages={replies.pages} />
+
+      {t.locked && !staff ? (
+        <p class="empty">This thread is locked. The conversation has achieved closure.</p>
+      ) : me.authenticated && me.verified ? (
+        <form
+          method="post"
+          id="reply"
+          data-api={`/threads/${t.id}/replies`}
+          data-method="POST"
+          {...(replyPage === page ? { 'data-reload': '' } : { 'data-redirect': `?page=${replyPage}#r-{id}` })}
+          class="panel"
+          style="margin-top:1.5rem"
+        >
+          <div class="bar">
+            <span>Reply</span>
+          </div>
+          <div class="body">
+            <input type="hidden" name="quote_reply_id" id="quote-id" data-nullable />
+            <p class="small mono" id="quote-note" hidden>
+              Quoting a reply.{' '}
+              <button type="button" class="btn small ghost" id="quote-clear">
+                Cancel quote
+              </button>
+            </p>
+            <div class="field">
+              <label for="reply-body">Your reply (Markdown)</label>
+              <textarea id="reply-body" name="body" data-type="md" required maxlength="20000" rows="6"></textarea>
+            </div>
+            <p class="form-error" data-error role="alert"></p>
+            <button class="btn primary" type="submit">
+              Transmit reply
+            </button>
+          </div>
+        </form>
+      ) : me.authenticated ? (
+        <VerifyNotice />
+      ) : (
+        <p class="empty" style="margin-top:1.5rem">
+          <a href={`/login?next=${encodeURIComponent(Astro.url.pathname + Astro.url.search)}`}>Log in</a> or{' '}
+          <a href="/join">join the network</a> to reply.
+        </p>
+      )}
+    </div>
+  </div>
+</Base>
+<script>
+  // Delegated, so Quote keeps working after an in-place refresh replaces #main.
+  document.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    const id = document.getElementById('quote-id') as HTMLInputElement | null;
+    const note = document.getElementById('quote-note');
+    if (!id || !note) return;
+    const b = t.closest<HTMLButtonElement>('[data-quote]');
+    if (b) {
+      id.value = b.dataset.quote!;
+      note.hidden = false;
+      note.firstChild!.textContent = `Quoting ${b.dataset.quoteWho || 'a reply'}. `;
+      document.getElementById('reply-body')?.focus();
+    } else if (t.closest('#quote-clear')) {
+      id.value = '';
+      note.hidden = true;
+    }
+  });
+</script>
+<style>
+  .posts {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+  .postgrid {
+    display: grid;
+    grid-template-columns: 130px minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .who {
+    display: grid;
+    gap: 0.25rem;
+    align-content: start;
+    justify-items: start;
+    border-right: 1px dashed var(--border-soft);
+    padding-right: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+  .sig {
+    border-top: 1px dashed var(--border-soft);
+    padding-top: 0.5rem;
+    margin-top: 1rem;
+  }
+  .modbar {
+    margin-top: 1rem;
+  }
+  .modbar summary {
+    padding: 0.5rem 0.8rem;
+    cursor: pointer;
+  }
+  .edit {
+    margin-top: 0.6rem;
+  }
+  .new {
+    margin-left: 0.5rem;
+  }
+  @media (max-width: 640px) {
+    .postgrid {
+      grid-template-columns: 1fr;
+    }
+    .who {
+      flex-direction: row;
+      border: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+  }
+</style>

@@ -1,0 +1,142 @@
+---
+import { url } from '~/lib/url';
+import PageLayout from '~/layouts/PageLayout.astro';
+import { incidents, scheduledMaintenance, serviceHistory, services, statusLabels } from '~/data/incidents';
+import type { ServiceStatus } from '~/types';
+
+const tone: Record<ServiceStatus, string> = {
+  operational: 'bg-ok',
+  degraded: 'bg-warn',
+  partial: 'bg-warn',
+  major: 'bg-err',
+  meeting: 'bg-warn',
+  investigating: 'bg-err',
+  coffee: 'bg-warn',
+  leave: 'bg-ink-2',
+};
+const dayTone = { ok: 'bg-ok', degraded: 'bg-warn', outage: 'bg-err' } as const;
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }) + ' UTC';
+const operational = services.filter((s) => s.status === 'operational').length;
+const ongoing = incidents.filter((i) => i.updates.at(-1)?.status !== 'resolved');
+---
+
+<PageLayout
+  title="Status"
+  description="MeatProxy infrastructure status: Some humans operational. Service status, 90-day availability history, incidents and scheduled maintenance. Simulated."
+  eyebrow="STATUS // SIMULATED"
+  heading="Some humans operational"
+  lede={`${operational} of ${services.length} services operational. The rest are in meetings, awaiting coffee or on annual leave.`}
+>
+  <div slot="hero" class="mt-6 flex flex-wrap gap-3 font-mono text-xs">
+    <span class="border-2 border-line bg-warn px-2 py-1 text-on-accent">THIS ENTIRE STATUS SYSTEM IS SIMULATED</span>
+    <a href={url('/status/rss.xml')} class="border-2 border-line px-2 py-1 underline">
+      RSS feed
+    </a>
+  </div>
+
+  {ongoing.length > 0 && (
+    <section class="wrap pt-12" aria-labelledby="ongoing">
+      <h2 id="ongoing" class="sr-only">
+        Ongoing incidents
+      </h2>
+      {ongoing.map((inc) => (
+        <article class="border-2 border-line bg-surface">
+          <div class="hazard h-2" aria-hidden="true" />
+          <div class="p-5">
+            <p class="label">Ongoing · {inc.impact}</p>
+            <h3 class="mt-1 text-2xl">
+              <a href={`#${inc.id}`} class="hover:underline">
+                {inc.title}
+              </a>
+            </h3>
+            <p class="mt-1 text-sm">{inc.updates.at(-1)?.message}</p>
+          </div>
+        </article>
+      ))}
+    </section>
+  )}
+
+  <section class="wrap py-12" aria-labelledby="services">
+    <h2 id="services" class="text-3xl">
+      Services
+    </h2>
+    <ul class="panel mt-5 divide-y-2 divide-line">
+      {services.map((s) => {
+        const hist = serviceHistory(s);
+        return (
+          <li class="grid gap-3 p-4 md:grid-cols-[16rem_1fr_9rem] md:items-center">
+            <div>
+              <p class="font-semibold">{s.name}</p>
+              {s.note && <p class="text-xs text-ink-2">{s.note}</p>}
+            </div>
+            <div
+              class="flex h-7 items-stretch gap-[2px]"
+              role="img"
+              aria-label={`${s.name}: 90-day history, ${s.uptime90}% uptime`}
+            >
+              {hist.map((d) => (
+                <span class:list={['flex-1', dayTone[d]]} />
+              ))}
+            </div>
+            <div class="flex items-center justify-between gap-2 md:flex-col md:items-end">
+              <span class="flex items-center gap-1.5 font-mono text-xs">
+                <span class:list={['dot', tone[s.status]]} />
+                {statusLabels[s.status]}
+              </span>
+              <span class="font-mono text-xs text-ink-2">{s.uptime90}% (90d)</span>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+    <p class="mt-2 flex justify-between font-mono text-[0.65rem] text-ink-2">
+      <span>90 days ago</span>
+      <span>Today</span>
+    </p>
+  </section>
+
+  <section class="wrap grid gap-12 pb-10 lg:grid-cols-[1.5fr_1fr]">
+    <div>
+      <h2 class="text-3xl">Incident history</h2>
+      <ol class="mt-5 space-y-6">
+        {incidents.map((inc) => (
+          <li id={inc.id} class="panel scroll-mt-24">
+            <div class="panel-head">
+              <span>{inc.id}</span>
+              <span>{inc.impact}</span>
+            </div>
+            <div class="p-5">
+              <h3 class="text-xl">{inc.title}</h3>
+              <p class="mt-1 font-mono text-xs text-ink-2">
+                Affected: {inc.services.map((id) => services.find((s) => s.id === id)?.name ?? id).join(', ')}
+              </p>
+              <ol class="mt-4 space-y-3 border-l-2 border-line pl-4">
+                {inc.updates.map((u) => (
+                  <li>
+                    <p class="font-mono text-xs">
+                      <span class="font-bold uppercase">{u.status}</span> · <time datetime={u.at}>{fmt(u.at)}</time>
+                    </p>
+                    <p class="text-sm">{u.message}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+    <aside>
+      <h2 class="text-3xl">Scheduled maintenance</h2>
+      <ul class="mt-5 space-y-3">
+        {scheduledMaintenance.map((m) => (
+          <li class="panel p-4">
+            <p class="font-mono text-xs text-ink-2">{m.window}</p>
+            <p class="mt-1 font-semibold">{m.title}</p>
+            <p class="text-sm text-ink-2">{m.scope}</p>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  </section>
+</PageLayout>

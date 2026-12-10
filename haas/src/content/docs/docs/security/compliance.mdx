@@ -1,0 +1,80 @@
+---
+title: Compliance
+description: The fictional compliance frameworks MeatProxy parodies, and the real data protection practices of this website.
+sidebar:
+  order: 4
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+<Aside type="caution" title="Parody, not certification">
+The frameworks on this page are fictional parodies of real compliance standards. MeatProxy holds no real certifications, has not been audited by anyone, and does not claim compliance with SOC 2, ISO 9001, GDPR, PCI DSS, HIPAA or any other real standard. Do not rely on this page for any compliance decision.
+</Aside>
+
+MeatProxy operates under several compliance frameworks of its own invention. Each one shares an acronym with a real standard and none of its requirements.
+
+## Frameworks
+
+| Framework | Stands for | Status |
+| --- | --- | --- |
+| SOC 2 | Slightly Overworked Carbon | <Badge text="Fictional" variant="caution" /> |
+| ISO 9001-ish | Roughly what a quality standard would say | <Badge text="Fictional" variant="caution" /> |
+| GDPR | General Data Procrastination Regulation | <Badge text="Fictional" variant="caution" /> |
+| PCI | Personal Caffeine Infrastructure | <Badge text="Fictional" variant="caution" /> |
+| HIPAA | Humans In Perpetual Administrative Activities | <Badge text="Fictional" variant="caution" /> |
+
+### SOC 2: Slightly Overworked Carbon
+
+SOC 2 attests that carbon-based instances are operated at a level of utilisation that is high but, in the auditor's words, "not yet a problem". The framework has two report types:
+
+- **Type I** assesses whether instances are slightly overworked at a single point in time.
+- **Type II** assesses whether they have remained slightly overworked over a period of at least six months.
+
+Controls include documented maintenance windows, a functioning lunch distribution service and evidence that at least one meeting per week was cancelled.
+
+### ISO 9001-ish
+
+ISO 9001-ish is a quality management framework that is approximately like a real one. Its core requirement is that processes are documented, followed and improved. MeatProxy satisfies the first of these. Certification under ISO 9001-ish is self-assessed and renewed whenever someone asks.
+
+### GDPR: General Data Procrastination Regulation
+
+The General Data Procrastination Regulation governs the handling of tasks that have been deferred. Principles:
+
+- **Lawful deferral.** Every postponed task must have a documented reason. `fortune` provides one.
+- **Purpose limitation.** A deferred task may not be used to justify deferring a different task.
+- **Storage limitation.** Tasks may not be deferred indefinitely. "Next sprint" is limited to three consecutive sprints.
+- **Right to be forgotten.** Any task deferred for more than a year may be deleted without anyone noticing.
+
+### PCI: Personal Caffeine Infrastructure
+
+PCI governs the storage, processing and transmission of caffeine. Requirements include segregation of decaf from regular, a documented descaling procedure (see incident `inc-2026-029`), and a ban on storing anyone's personal mug in a shared cupboard without consent.
+
+### HIPAA: Humans In Perpetual Administrative Activities
+
+HIPAA applies to instances that spend the majority of their time on administration: timesheets, expense reports, mandatory training and approving each other's access requests. Covered instances must be identified and their administrative load reported quarterly, in a form that itself takes about an hour to complete.
+
+## What is real
+
+Some things on this site are real, and they are worth stating plainly.
+
+| Practice | Reality |
+| --- | --- |
+| Data stored by the console | Kept in your browser's `localStorage`. Not sent to MeatProxy |
+| Data stored by the API | None. The API is stateless and every response is simulated |
+| Authentication | None. No accounts, no passwords, no personal data collected for sign-up |
+| Rate limiting | 60 requests per minute per client, kept in server memory only |
+| Payments | None. `402 Payment Required` is reserved and never returned |
+
+For details, read the [privacy policy](/legal/privacy) and the [terms](/legal/terms). For the security posture of the site, see the [security page](/security).
+
+## Audit evidence
+
+Customers occasionally request evidence for the fictional frameworks above. MeatProxy provides:
+
+- The event log, which records every lifecycle, meeting, caffeine and HR event. See [Logging](/docs/operations/logging/).
+- The [status page](/status), which shows that the HR Policy Engine has 99.9% uptime and the Emotional Stability Service is on leave.
+- The [SLA](/docs/reference/sla/), whose exclusions are themselves a form of evidence.
+
+## Shared compliance
+
+Compliance is a shared responsibility. MeatProxy provides the platform; customers configure it. The most common audit finding across all five frameworks is the same: instances are overloaded and the overload is documented. The recommended remediation is also the same, and it is not a framework.

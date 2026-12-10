@@ -1,0 +1,102 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { SITE } from '../data/site';
+import { OPERATOR } from '../data/operator';
+---
+
+<Prose title="Privacy notice" kicker="PRIVACY // DRAFT FOR OPERATOR REVIEW" description="What MeatProxy collects and why.">
+  <h2>Who is responsible</h2>
+  <p>
+    Data controller:{' '}
+    <strong>
+      {OPERATOR.name}, {OPERATOR.address}
+    </strong>
+    . Contact: {SITE.contact ? <a href={`mailto:${SITE.contact}`}>{SITE.contact}</a> : <strong>[CONTACT EMAIL]</strong>}.
+  </p>
+  <h2>What we collect</h2>
+  <ul>
+    <li>
+      <strong>Account:</strong> username, email address, password (stored only as an Argon2id hash), account creation date, role,
+      verification status.
+    </li>
+    <li>
+      <strong>Profile:</strong> only what you choose to add. All optional and public.
+    </li>
+    <li>
+      <strong>Content:</strong> threads, replies, Wall transmissions, guestbook entries, daily answers and check-ins, reactions,
+      reports, appeals.
+    </li>
+    <li>
+      <strong>Sessions:</strong> a random session token (stored hashed), creation and last-use times and a shortened browser
+      user-agent string, so you can review and revoke sessions.
+    </li>
+    <li>
+      <strong>Reading position:</strong> when you last read each Meatspace thread, and when you marked a channel as read, so the
+      forum can show you what is new. Included in your data export and deleted with your account.
+    </li>
+    <li>
+      <strong>Anti-abuse:</strong> guestbook submissions store a keyed hash of the submitting IP address (not the address itself)
+      for 2 days, to stop the same message being posted twice. Rate limiting stores a keyed hash of your IP address (not the
+      address itself) for at most 24 hours.
+    </li>
+    <li>
+      <strong>Infrastructure logs:</strong> the web server logs request method, path, status, timing and IP address. Logs are kept
+      for at most <strong>14 days</strong>, then deleted. Query strings are not logged by the API.
+    </li>
+  </ul>
+  <p>
+    We do not use advertising, analytics, tracking pixels, fingerprinting or session replay. MeatLab tools run in your browser and
+    do not send your inputs anywhere.
+  </p>
+  <h2>Why (purposes and legal bases)</h2>
+  <p>
+    Running your account and the community (contract, GDPR Art. 6(1)(b)), keeping the network safe from spam and abuse (legitimate
+    interest, Art. 6(1)(f)), responding to legal obligations (Art. 6(1)(c)).
+  </p>
+  <h2>Cookies</h2>
+  <p>
+    Two strictly necessary cookies: <code>mp_session</code> (keeps you logged in, HttpOnly) and <code>mp_csrf</code> (protects
+    forms against cross-site request forgery). Your theme preference is kept in your browser's localStorage. No consent banner is
+    needed because nothing else is set.
+  </p>
+  <h2>Email</h2>
+  <p>
+    When you choose a password, we check it against known data breaches using <strong>Have I Been Pwned</strong>'s range API: only
+    the first 5 characters of the password's SHA-1 hash are sent, never the password or anything that identifies you, so the
+    service cannot tell which password was checked.
+  </p>
+  <p>
+    Verification and password-reset emails are sent via <strong>{OPERATOR.mail}</strong>. We send no marketing or "we miss you"
+    emails.
+  </p>
+  <h2>Retention and deletion</h2>
+  <ul>
+    <li>
+      You can delete your account from <a href="/settings/privacy">Settings → Privacy</a>. Profile, email, password, sessions and
+      personal data are removed immediately. Threads and replies remain as "Former Human" unless you choose to delete them too.
+    </li>
+    <li>Accounts whose email address is never verified are deleted automatically after 7 days.</li>
+    <li>
+      Moderation records (reports, moderator actions, appeals and the staff audit log) are kept for 12 months to keep the
+      community safe, then deleted automatically. Open reports and appeals stay until they are handled, and moderator actions
+      about a member stay while that member is still suspended or restricted.
+    </li>
+    <li>
+      Database backups are kept for <strong>14 days</strong>. Deleted data disappears from the backups as they expire.
+    </li>
+    <li>Public content syndicated via RSS may already have been copied by feed readers and cannot be recalled.</li>
+  </ul>
+  <h2>Your rights</h2>
+  <p>
+    Access and portability: <a href="/settings/privacy">download your data</a> any time. Rectification: edit your profile and
+    posts. Erasure: delete your account. A suspended account cannot log in, so its owner can ask for a copy of their data or for
+    deletion by writing to the contact address above. Objection, restriction and complaints: contact us, or your local data
+    protection authority. Our lead authority is{' '}
+    {OPERATOR.authorityUrl ? <a href={OPERATOR.authorityUrl}>{OPERATOR.authority}</a> : OPERATOR.authority}.
+  </p>
+  <h2>International transfers</h2>
+  <p>
+    The site and its database run on {OPERATOR.hosting}. Emails (your address and the message) pass through {OPERATOR.mail}.{' '}
+    {OPERATOR.transfers}
+  </p>
+</Prose>

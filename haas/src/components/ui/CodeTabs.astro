@@ -1,0 +1,73 @@
+---
+interface Props {
+  tabs: { label: string; code: string; lang?: string }[];
+  id: string;
+}
+const { tabs, id } = Astro.props;
+---
+
+<div class="code-tabs panel" data-tabs>
+  <div class="flex items-stretch justify-between border-b-2 border-line bg-bg-2">
+    <div role="tablist" aria-label="Code examples" class="flex overflow-x-auto">
+      {tabs.map((t, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`${id}-tab-${i}`}
+          aria-controls={`${id}-panel-${i}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          class="whitespace-nowrap border-r-2 border-line px-4 py-2 font-mono text-xs uppercase tracking-wide aria-selected:bg-accent aria-selected:text-on-accent"
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+    <button type="button" class="copy px-4 font-mono text-xs uppercase hover:bg-surface" data-copy>
+      Copy
+    </button>
+  </div>
+  {tabs.map((t, i) => (
+    <div role="tabpanel" id={`${id}-panel-${i}`} aria-labelledby={`${id}-tab-${i}`} hidden={i !== 0} tabindex="0">
+      <pre class="term m-0 overflow-x-auto p-5 text-[0.82rem]"><code>{t.code}</code></pre>
+    </div>
+  ))}
+  <p class="sr-only" aria-live="polite" data-status></p>
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-tabs]')) {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+    const panels = [...root.querySelectorAll<HTMLElement>('[role=tabpanel]')];
+    const select = (i: number) => {
+      tabs.forEach((t, j) => {
+        t.setAttribute('aria-selected', String(i === j));
+        t.tabIndex = i === j ? 0 : -1;
+      });
+      panels.forEach((p, j) => (p.hidden = i !== j));
+    };
+    tabs.forEach((t, i) => {
+      t.addEventListener('click', () => select(i));
+      t.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+        if (!d) return;
+        const n = (i + d + tabs.length) % tabs.length;
+        select(n);
+        tabs[n]?.focus();
+      });
+    });
+    const copy = root.querySelector<HTMLButtonElement>('[data-copy]');
+    const status = root.querySelector<HTMLElement>('[data-status]');
+    copy?.addEventListener('click', async () => {
+      const code = panels.find((p) => !p.hidden)?.querySelector('code')?.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code);
+        copy.textContent = 'Copied';
+      } catch {
+        copy.textContent = 'Copy failed';
+      }
+      if (status) status.textContent = copy.textContent;
+      setTimeout(() => (copy.textContent = 'Copy'), 1500);
+    });
+  }
+</script>

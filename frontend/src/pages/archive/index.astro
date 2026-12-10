@@ -1,0 +1,131 @@
+---
+import VerifyNotice from '../../components/ui/VerifyNotice.astro';
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Pager from '../../components/ui/Pager.astro';
+import Empty from '../../components/ui/Empty.astro';
+import { api, qs } from '../../lib/api';
+import type { Archive } from '../../lib/types';
+import { date, pad6 } from '../../lib/format';
+const category = Astro.url.searchParams.get('category') ?? '';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Archive>(Astro, `/archive${qs({ category, page })}`);
+if (page > data.pages || (category && !data.categories.includes(category))) return Astro.rewrite('/404'); // not an empty 200
+const me = Astro.locals.me;
+const label = (c: string) => c.replace(/-/g, ' ');
+---
+
+<Base title="The Human Archive" description="Preserving evidence of humanity's technological decisions." section="archive">
+  <div class="grid-2">
+    <div class="stack">
+      <p class="label">THE HUMAN ARCHIVE // CURATED // NO SCRAPING</p>
+      <h1>Some things deserve to survive the next platform shutdown.</h1>
+      <p class="muted">
+        A curated archive of human absurdity and independent Internet culture. Entries link out and add original commentary; we
+        don't republish other people's work.
+      </p>
+      <nav class="row small" aria-label="Categories">
+        <a href="/archive" class={!category ? 'tag lime' : 'tag'}>
+          All
+        </a>
+        {data.categories.map((c: string) => (
+          <a href={`/archive?category=${c}`} class={c === category ? 'tag lime' : 'tag'}>
+            {label(c)}
+          </a>
+        ))}
+      </nav>
+      {data.items.length === 0 ? (
+        <Empty title="The archive is empty.">Humanity has yet to submit evidence. Approved submissions appear here.</Empty>
+      ) : (
+        data.items.map((e) => (
+          <article class="artifact panel">
+            <div class="bar">
+              <span>
+                Artifact #{pad6(e.number)} · {label(e.category)}
+              </span>
+              <span>{date(e.created_at)}</span>
+            </div>
+            <div class="body">
+              <h2 style="font-size:1.3rem">
+                <a href={`/archive/${e.number}`}>{e.title}</a>
+              </h2>
+              <p>{e.description}</p>
+              {e.url && (
+                <p class="small">
+                  <a href={e.url} rel="nofollow noopener" target="_blank">
+                    {e.url}
+                  </a>{' '}
+                  ↗
+                </p>
+              )}
+              {e.contributor && (
+                <p class="small muted">
+                  Submitted by{' '}
+                  {e.contributor.username ? (
+                    <a href={`/meat/${e.contributor.username}`}>{e.contributor.username}</a>
+                  ) : (
+                    'Former Human'
+                  )}
+                </p>
+              )}
+            </div>
+          </article>
+        ))
+      )}
+      <Pager page={data.page} pages={data.pages} params={{ category }} />
+    </div>
+    <aside class="stack">
+      <Panel title="Random artifact" tone="dark">
+        <p class="small">Dig somewhere in the stacks.</p>
+        <a class="btn small primary" href="/archive/random">
+          Discover a Random Human Artifact
+        </a>
+      </Panel>
+      <Panel title="Submit an artifact" right={'<a href="/api/v1/feeds/archive.xml">RSS</a>'}>
+        {me.authenticated && me.verified ? (
+          <form method="post" data-api="/archive/submissions" data-method="POST" data-reset>
+            <div class="field">
+              <label for="a-t">Title</label>
+              <input id="a-t" name="title" required minlength="3" maxlength="140" />
+            </div>
+            <div class="field">
+              <label for="a-d">Short description</label>
+              <textarea id="a-d" name="description" required minlength="10" maxlength="500" rows="3"></textarea>
+            </div>
+            <div class="field">
+              <label for="a-c">Your commentary (optional)</label>
+              <textarea id="a-c" name="commentary" maxlength="4000" rows="3" data-nullable></textarea>
+            </div>
+            <div class="field">
+              <label for="a-u">Source URL (optional)</label>
+              <input id="a-u" name="url" type="url" data-nullable />
+            </div>
+            <div class="field">
+              <label for="a-cat">Category</label>
+              <select id="a-cat" name="category">
+                {data.categories.map((c: string) => (
+                  <option value={c}>{label(c)}</option>
+                ))}
+              </select>
+            </div>
+            <label class="check">
+              <input type="checkbox" name="credit_submitter" /> Credit me as contributor
+            </label>
+            <p class="form-error" data-error></p>
+            <p class="form-ok" data-ok></p>
+            <button class="btn small" type="submit">
+              Submit for review
+            </button>
+            <p class="small muted">Network Operators approve submissions. Link to sources; don't paste whole articles.</p>
+          </form>
+        ) : me.authenticated ? (
+          <VerifyNotice />
+        ) : (
+          <p class="small">
+            <a href="/login?next=/archive">Log in</a> to submit artifacts.
+          </p>
+        )}
+      </Panel>
+    </aside>
+  </div>
+</Base>

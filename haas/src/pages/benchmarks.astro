@@ -1,0 +1,78 @@
+---
+import { url } from '~/lib/url';
+import PageLayout from '~/layouts/PageLayout.astro';
+import Leaderboard from '~/components/benchmarks/Leaderboard.vue';
+import { benchCategories, scores } from '~/data/benchmarks';
+
+const headToHead = ['jar', 'boilerplate', 'busy', 'passwords', 'meetings', 'excuses', 'sarcasm', 'monday', 'grass'];
+---
+
+<PageLayout
+  title="MeatBench v1.0"
+  description="MeatBench v1.0: the industry's least reproducible biological intelligence benchmark. Humans, a generic LLM, a rock and a spreadsheet. All results fictional."
+  eyebrow="RESEARCH // MEATBENCH V1.0"
+  heading="MeatBench v1.0"
+  lede="The industry's least reproducible biological intelligence benchmark."
+>
+  <p slot="hero" class="mt-6 inline-block border-2 border-line bg-warn px-3 py-1 font-mono text-xs text-on-accent">
+    ALL RESULTS ARE FICTIONAL. NO REAL PRODUCT WAS BENCHMARKED.
+  </p>
+
+  <section class="wrap py-14">
+    <h2 class="sr-only">Leaderboard</h2>
+    <Leaderboard client:load />
+  </section>
+
+  <section class="wrap grid gap-12 pb-10 lg:grid-cols-2">
+    <div>
+      <h2 class="text-3xl">Head to head: Human vs AI</h2>
+      <div class="table-wrap mt-5">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th scope="col">Benchmark</th>
+              <th scope="col" class="text-right">
+                Human
+              </th>
+              <th scope="col" class="text-right">
+                AI
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {headToHead.map((id) => (
+              <tr>
+                <td>{benchCategories.find((c) => c.id === id)?.name}</td>
+                <td class="text-right font-mono">{scores['standard-human']?.[id]}</td>
+                <td class="text-right font-mono">{scores['generic-llm']?.[id]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="prose-mp">
+      <h2 class="!mt-0 text-3xl">Methodology</h2>
+      <p>
+        Benchmarks were conducted under uncontrolled conditions using randomly selected biological instances, varying caffeine
+        levels and questionable scientific methodology.
+      </p>
+      <p>Results may not be reproducible. Neither are most humans.</p>
+      <h3>Protocol</h3>
+      <ul>
+        <li>Each competitor attempted every category once, except the Executive, who delegated.</li>
+        <li>Scores are normalised to 0–100 by a panel of three humans named Dave, who did not agree.</li>
+        <li>“Generic LLM” is a fictional stand-in. It does not represent any real model or vendor.</li>
+        <li>The rock was not informed it was being benchmarked. This did not affect its performance.</li>
+        <li>Overall score is the unweighted mean of the selected categories.</li>
+      </ul>
+      <p>
+        Raw results are available from the API at{' '}
+        <a href={url('/api/v1/benchmarks')}>
+          <code>/api/v1/benchmarks</code>
+        </a>
+        .
+      </p>
+    </div>
+  </section>
+</PageLayout>

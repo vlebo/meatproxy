@@ -1,0 +1,58 @@
+/* Shared by the marketing site and the Starlight docs theme. */
+:root {
+  --mp-bg: #eae6da;
+  --mp-bg-2: #ddd9ce;
+  --mp-surface: #f5f2e9;
+  --mp-surface-2: #ddd9ce;
+  --mp-ink: #20211e;
+  --mp-ink-2: #55554b;
+  --mp-border: #20211e;
+  --mp-border-soft: #c4c0b3;
+  --mp-accent: #d6f451;
+  --mp-on-accent: #20211e;
+  /* text-safe variants: raw #C75D42 / #46734D fail AA on the bone background */
+  --mp-meat: #a8452d;
+  --mp-meat-raw: #c75d42;
+  --mp-warn: #d9a441;
+  --mp-ok: #3d6644;
+  --mp-err: #a8452d;
+  --mp-focus: #c75d42;
+  --mp-grid: rgb(32 33 30 / 0.045);
+  /* Terminals follow the theme: shaded by day, dark at night. Status colours are darker by day to stay readable. */
+  --mp-term-bg: var(--mp-bg-2);
+  --mp-term-ink: var(--mp-ink);
+  --mp-term-dim: var(--mp-ink-2);
+  --mp-term-accent: var(--mp-ink);
+  --mp-term-ok: #2f6b38;
+  --mp-term-warn: #8a5a00;
+  --mp-term-err: #a83a2c;
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --mp-bg: #151714;
+  --mp-bg-2: #20231e;
+  --mp-surface: #20231e;
+  --mp-surface-2: #292d26;
+  --mp-ink: #eae6da;
+  --mp-ink-2: #a2a699;
+  --mp-border: #42483e;
+  --mp-border-soft: #33382f;
+  --mp-accent: #d6f451;
+  --mp-on-accent: #151714;
+  --mp-meat: #e08470;
+  --mp-meat-raw: #d66a5e;
+  --mp-warn: #e9ac62;
+  --mp-ok: #8fbf8a;
+  --mp-err: #d66a5e;
+  --mp-focus: #d6f451;
+  --mp-grid: rgb(234 230 218 / 0.035);
+  --mp-term-bg: #0e100d;
+  --mp-term-ink: #eae6da;
+  --mp-term-dim: #a2a699;
+  --mp-term-accent: #d6f451;
+  --mp-term-ok: #8fbf8a;
+  --mp-term-warn: #e9ac62;
+  --mp-term-err: #d66a5e;
+  color-scheme: dark;
+}

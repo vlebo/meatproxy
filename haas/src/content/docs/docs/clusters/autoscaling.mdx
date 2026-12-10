@@ -1,0 +1,89 @@
+---
+title: Autoscaling
+description: How meat cluster autoscaling adjusts replica counts based on average productivity, including thresholds, cooldowns and known pathologies.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Meat cluster autoscaling adjusts a cluster's desired replica count based on the average productivity of its members. It scales out when the team is struggling and scales in when the team is comfortably ahead. Both decisions are made by a control loop that has never met the team.
+
+## Algorithm
+
+Autoscaling runs once per tick for each cluster with autoscaling enabled, after [reconciliation](/docs/clusters/meat-clusters/):
+
+```text
+if cooldown > 0 or members == 0:
+    skip
+
+avg = mean(productivity of active members)
+
+if avg < threshold and desired < max:
+    desired += 1
+    cooldown = 6 ticks
+    log WARN "autoscaling up to <desired>. Adding more humans to a late
+              project has made the project later."
+
+else if avg > threshold + 25 and desired > min:
+    desired -= 1
+    cooldown = 6 ticks
+    decommission the most recently added member
+    log INFO "autoscaling down to <desired>"
+```
+
+The newly desired replica is provisioned by the reconciler on a later tick, once the cooldown has passed. Scale-in decommissions an existing member immediately.
+
+## Parameters
+
+| Parameter | Effect |
+| --- | --- |
+| `threshold` | Average productivity below which the cluster scales out |
+| `threshold + 25` | Average productivity above which the cluster scales in |
+| `min` | Desired never drops below this |
+| `max` | Desired never rises above this. Hard cap of 10 |
+| Cooldown | 6 ticks (30 simulated minutes) after any scaling decision, 2 ticks after a replacement |
+
+The 25-point dead band between the two thresholds prevents oscillation. It also means that a cluster with a threshold of 80 will never scale in, because members' productivity is capped at 100 and rarely approaches it.
+
+## Choosing a threshold
+
+Typical productivity depends on the family. Steady-state values for running members are roughly 0.6 to 1.2 times the base productivity of the member type, depending on how well fed, caffeinated and rested they are, and much lower during meetings and at lunch.
+
+| Family | Member type | Base productivity | Suggested threshold |
+| --- | --- | --- | --- |
+| General Purpose | `h2.standard` | 62 | 40 |
+| Compute Optimized | `h3.compute` | 86 | 55 |
+| Caffeine Optimized | `h2.caffeine` | 78 | 50 |
+| Memory Optimized | `h3.memory` | 74 | 45 |
+| Creative Workloads | `h2.creative` | 60 | 35 |
+| Spot Humans | `h1.nano` | 38 | 20 |
+| Management Optimized | `h5.executive` | 20 | Do not autoscale |
+
+<Aside type="caution">
+Autoscaling a management cluster on productivity is not recommended. Executive productivity is structurally low, so the autoscaler will add executives until it reaches max. Each new executive then generates meetings for the others, lowering their productivity further. This feedback loop is documented here so that it is not rediscovered at the next offsite.
+</Aside>
+
+## Why scaling out is slow to help
+
+Autoscaling responds to low productivity by adding members. New members:
+
+1. Spend two ticks in `provisioning`, contributing nothing.
+2. Arrive with no workload and no context.
+3. Increase the number of communication paths in the cluster. See [Management overhead](/docs/clusters/management-overhead/).
+
+The scale-out log message is a reference to an observation about software projects that predates cloud computing and remains true for it. The autoscaler logs it every time, because it is right every time.
+
+## Common pathologies
+
+**Meeting-induced scale-out.** A team-wide meeting drops every member to 17% productivity. If the meeting lasts long enough for the autoscaler to observe it, the cluster scales out. The new member is then invited to the next meeting.
+
+**Lunch-induced scale-out.** Members at lunch have a productivity of zero. A cluster where everyone eats at the same time can scale out at 12:00 and scale back in at 14:00. Staggered lunch is a valid capacity strategy.
+
+**Scale-in of the newest member.** Scale-in always removes the most recently added member, regardless of performance. Last in, first out is a scheduling policy, not a judgement.
+
+**Burnout masking.** A burned-out member has productivity zero and drags the average down, triggering scale-out. The cluster grows while the underlying problem remains. Check for `burned_out` members before increasing `max`.
+
+## Disabling autoscaling
+
+With autoscaling off, the cluster still reconciles to its desired count but never changes it. For most stable workloads, a fixed desired count with alerting on productivity is easier to reason about. See [Monitoring](/docs/operations/monitoring/).

@@ -1,0 +1,6 @@
+# RFC 9116. Renew "Expires" before it passes (at most a year ahead).
+Contact: https://github.com/vlebo/meatproxy/security/advisories/new
+Policy: https://github.com/vlebo/meatproxy/blob/main/docs/SECURITY.md
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://meatproxy.space/.well-known/security.txt

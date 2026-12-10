@@ -1,0 +1,6 @@
+---
+import { apiMaybe } from '../../lib/api';
+import type { Card } from '../../lib/types';
+const u = await apiMaybe<Card>(Astro, '/meat/random');
+return Astro.redirect(u ? `/meat/${u.username}` : '/meat/directory');
+---

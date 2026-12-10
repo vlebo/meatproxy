@@ -1,0 +1,79 @@
+---
+title: Introduction
+description: What MeatProxy is, what Human as a Service means, and how the platform is organised.
+sidebar:
+  order: 1
+---
+
+import { Aside, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+MeatProxy is a cloud provider for **organic compute**. Where other platforms rent you virtual machines, containers or GPUs, MeatProxy rents you humans, abstracted behind the same APIs, dashboards and pricing pages you already know how to ignore.
+
+We call this model **Human as a Service (HaaS)**.
+
+## Why Human as a Service
+
+Modern infrastructure has automated nearly everything except the part that decides what to automate. Language models can draft the email, but somebody still has to be blamed for sending it. Pipelines can deploy to production, but somebody still has to be awake when they do.
+
+HaaS packages that somebody as a managed resource. Each human is exposed as a **meat instance** with:
+
+- A typed specification (an instance type such as `h2.standard` or `h3.devops`).
+- A placement in a region and availability zone, typically a building.
+- A lifecycle with well-defined states, including several that nobody requested.
+- Observable metrics such as caffeine, motivation, stress and hunger, normalised to 0–100.
+- An hourly price that is charged whether or not the instance is producing output.
+
+| Traditional cloud | MeatProxy |
+| --- | --- |
+| Virtual machine | Meat instance |
+| Cluster | Meat cluster (a team) |
+| Availability zone | Office, floor or kitchen |
+| Provisioning | Hiring |
+| Fine-tuning | Training |
+| Pre-training | Education |
+| Scheduled maintenance | Sleep |
+| Maintenance window | Lunch |
+| Regional outage | Public holiday |
+| Unexpected instance termination | Resignation |
+| Thermal throttling | Burnout |
+| End of life | Retirement |
+| Edge computing | Working from home |
+| Control plane | Management |
+| Data plane | Everyone who does the work |
+
+## What you can do with MeatProxy
+
+<CardGrid>
+  <LinkCard title="Run the console" description="Provision instances, form clusters and watch metrics evolve in a local simulation." href="/console" />
+  <LinkCard title="Use the terminal" description="Operate the same simulation with meatctl commands in your browser." href="/terminal" />
+  <LinkCard title="Call the API" description="Query the catalog and simulate provisioning over HTTP." href="/docs/developer-tools/rest-api/" />
+  <LinkCard title="Compare instance types" description="Twelve instance types across eight families." href="/instances" />
+</CardGrid>
+
+## How the platform is put together
+
+MeatProxy has three surfaces. They share a catalog (instance types, regions, prices) but not state.
+
+1. **Console** at [/console](/console). A browser-based simulation of your fleet. State is stored in your browser's `localStorage` and never leaves your machine. Time advances in ticks of five simulated minutes.
+2. **Browser terminal** at [/terminal](/terminal) (also embedded in the console). Runs `meatctl` commands against the console's local simulation.
+3. **REST API** at `https://meatproxy.space/api/v1`. Real HTTP, real status codes, entirely fictional data. The API is stateless: it does not know about instances you created in the console, and it forgets the humans it provisions immediately after describing them.
+
+<Aside type="note">
+The REST API is available for experimentation without signing up. It requires no authentication, is rate limited to 60 requests per minute per client, and every response includes `"simulated": true`. You can try it interactively in the [API playground](/playground).
+</Aside>
+
+## Design principles
+
+**Familiar abstractions.** If you have operated a public cloud, you already know how MeatProxy works. You will also already know why that is not entirely reassuring.
+
+**Honest metrics.** Every instance reports its own caffeine, stress and motivation. These metrics are self-reported and should be interpreted the way you interpret status updates in a stand-up.
+
+**Explicit failure modes.** Humans fail in ways that machines do not: they get bored, they get hungry, they find a better offer. MeatProxy models these as first-class lifecycle states rather than hiding them behind a generic `degraded` status.
+
+**People are not the product.** The satire on this site is aimed at the habit of describing people as resources, not at the people. Any resemblance between an instance and a colleague is the fault of the org chart.
+
+## Next steps
+
+- Follow the [Quickstart](/docs/getting-started/quickstart/) to provision your first instance.
+- Read [Core concepts](/docs/getting-started/core-concepts/) for the vocabulary used throughout these docs.
+- Review the [Known issues](/docs/reference/known-issues/) before going to production. Most of them are permanent.

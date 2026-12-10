@@ -1,0 +1,283 @@
+@import 'tailwindcss';
+@import './fonts.css';
+@import './tokens.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-bg: var(--mp-bg);
+  --color-bg-2: var(--mp-bg-2);
+  --color-surface: var(--mp-surface);
+  --color-surface-2: var(--mp-surface-2);
+  --color-ink: var(--mp-ink);
+  --color-ink-2: var(--mp-ink-2);
+  --color-line: var(--mp-border);
+  --color-accent: var(--mp-accent);
+  --color-on-accent: var(--mp-on-accent);
+  --color-meat: var(--mp-meat);
+  --color-warn: var(--mp-warn);
+  --color-ok: var(--mp-ok);
+  --color-err: var(--mp-err);
+  --font-display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --radius-none: 0;
+}
+
+@layer base {
+  html {
+    background: var(--mp-bg);
+    color: var(--mp-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    min-height: 100vh;
+    background-image:
+      linear-gradient(var(--mp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--mp-grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  code,
+  kbd,
+  pre,
+  samp {
+    font-family: var(--font-mono);
+  }
+  a {
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 3px solid var(--mp-focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--mp-accent);
+    color: var(--mp-on-accent);
+  }
+}
+
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 3vw, 2.5rem);
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--mp-ink-2);
+  }
+  .panel {
+    background: var(--mp-surface);
+    border: 2px solid var(--mp-border);
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0.75rem;
+    border-bottom: 2px solid var(--mp-border);
+    background: var(--mp-bg-2);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.55rem 1.1rem;
+    border: 2px solid var(--mp-border);
+    background: var(--mp-surface);
+    color: var(--mp-ink);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--mp-border);
+    transition:
+      transform 80ms,
+      box-shadow 80ms;
+  }
+  .btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 var(--mp-border);
+  }
+  .btn:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 0 var(--mp-border);
+  }
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-primary {
+    background: var(--mp-accent);
+    color: var(--mp-on-accent);
+    border-color: var(--mp-on-accent);
+    box-shadow: 3px 3px 0 var(--mp-on-accent);
+  }
+  .btn-sm {
+    min-height: 2rem;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+    box-shadow: 2px 2px 0 var(--mp-border);
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.1rem 0.45rem;
+    border: 1.5px solid var(--mp-border);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+  .field {
+    width: 100%;
+    min-height: 2.5rem;
+    padding: 0.4rem 0.6rem;
+    border: 2px solid var(--mp-border);
+    background: var(--mp-surface);
+    color: var(--mp-ink);
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 2px solid var(--mp-border);
+    background: var(--mp-surface);
+  }
+  .spec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .spec-table th,
+  .spec-table td {
+    text-align: left;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--mp-border-soft);
+    vertical-align: top;
+  }
+  .spec-table thead th {
+    background: var(--mp-bg-2);
+    border-bottom: 2px solid var(--mp-border);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .spec-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .term {
+    background: var(--mp-term-bg);
+    color: var(--mp-term-ink);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+  }
+  .hazard {
+    background: repeating-linear-gradient(-45deg, var(--mp-warn) 0 10px, var(--mp-on-accent) 10px 20px);
+  }
+  .prose-mp {
+    max-width: 72ch;
+    line-height: 1.65;
+  }
+  .prose-mp p + p {
+    margin-top: 1rem;
+  }
+  .prose-mp h2 {
+    font-size: 1.6rem;
+    margin: 2.5rem 0 0.75rem;
+  }
+  .prose-mp h3 {
+    font-size: 1.2rem;
+    margin: 1.75rem 0 0.5rem;
+  }
+  .prose-mp ul {
+    list-style: square;
+    padding-left: 1.25rem;
+    margin: 0.75rem 0;
+  }
+  .prose-mp li + li {
+    margin-top: 0.3rem;
+  }
+  .prose-mp a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .prose-mp code {
+    background: var(--mp-bg-2);
+    padding: 0.05rem 0.3rem;
+    font-size: 0.9em;
+  }
+  .sr-only-focusable:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Konami easter egg: temporary CRT mode, never persisted */
+html.crt body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+html.crt body {
+  filter: sepia(0.35) hue-rotate(45deg) saturate(1.4) contrast(1.05);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

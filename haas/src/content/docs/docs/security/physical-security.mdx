@@ -1,0 +1,72 @@
+---
+title: Physical security
+description: Physical security controls for MeatProxy regions and availability zones, from badge readers to beer gardens.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Meat instances are physical. Unlike virtual machines, they walk around, leave laptops on trains and hold doors open for people carrying boxes. Physical security on MeatProxy covers the facilities instances run in, the hardware they carry and the information they say out loud.
+
+For the platform's overall security posture, see the [security page](/security).
+
+## Shared responsibility model
+
+| Responsibility | MeatProxy | Customer | Instance |
+| --- | --- | --- | --- |
+| Region facilities (buildings, garages, beaches) | Yes | | |
+| Badge and door access | Yes | | Not holding the door |
+| Laptop encryption | | Yes | Not writing the password on a sticky note |
+| Screen locking | | Policy | Doing it |
+| Conversations in public places | | Training | Discretion |
+| Lower body attire in `home-office-1` | | | Entirely |
+
+## Facility controls by region
+
+Physical controls vary by region. Each region's facilities are described in its catalog entry; see [Regions](/docs/reference/regions/).
+
+| Region | Facility | Notable controls | Notable risks |
+| --- | --- | --- | --- |
+| `eu-west-pub-1` | A pub | Bar staff; closing time | Requirements gathered after 21:00 are not persisted; conversations carry |
+| `eu-central-office-1` | Open-plan office | Badge readers, sign-in sheets in triplicate | Kitchen zone `1c` is a known side channel |
+| `eu-south-beach-1` | Coastline | Umbrella, sunbed | Sand in the keyboard is treated as a hardware fault |
+| `us-east-cubicle-1` | Cubicle farm | Cubicle walls | Legacy fax interfaces; unattended printers |
+| `us-west-garage-1` | A garage | Garage door | Single availability zone; every instance believes it is a founder |
+| `ap-south-coffee-1` | Café | Staff; one beverage per two hours | Shared Wi-Fi; capacity bounded by power sockets |
+| `ap-northeast-office-1` | High-rise office | Full access control | Instances do not leave before their control plane does |
+| `home-office-1` | Kitchen tables | Front door | Dogs, children, washing machines, family members on camera |
+| `moon-1` | The Moon | Vacuum | No breathable atmosphere |
+
+## Device security
+
+Instances carry endpoint devices. Minimum controls:
+
+- **Full-disk encryption** on all laptops.
+- **Automatic screen lock** after five minutes, consistent with the `home-office-1` behaviour of showing "away" after five minutes.
+- **No credentials on paper.** Credentials written on sticky notes are a common finding. On [MeatBench](/benchmarks), the reference human remembered two passwords, both the same.
+- **Report lost devices immediately.** Lost devices reported the next morning are, for incident purposes, lost twice.
+
+## Acoustic security
+
+The acoustic layer of [biological networking](/docs/networking/biological-networking/) is unencrypted broadcast. Controls:
+
+- Do not discuss confidential matters in kitchens, lifts, trains, cafés or the beer garden.
+- Use meeting rooms for sensitive calls. Check that the previous meeting has actually left.
+- In `home-office-1`, assume that smart speakers and family members are listening, in that order of discretion.
+
+<Aside type="caution">
+Social engineering targets instances, not systems. The most common attack is a confident person with a lanyard and a box. Instances are trained to be helpful, which is precisely the vulnerability. Training should make it acceptable to ask "who are you here to see?"
+</Aside>
+
+## Tailgating
+
+Tailgating, following an authorised person through a controlled door, defeats most badge systems. It is enabled by politeness, which cannot be patched. Mitigations include turnstiles, reception desks and making it socially acceptable to let a door close on someone.
+
+## Clean desk policy
+
+Instances should not leave sensitive documents, unlocked devices or whiteboard diagrams in shared spaces at the end of the day. `h4.architect` diagrams are exempt because they may not reflect production.
+
+## Instance safety
+
+Physical security also means keeping instances safe. Facilities must provide safe working conditions, breaks and access to food and water. These requirements are not features and are not sold as add-ons. They are the baseline. The Managed Lunch add-on schedules nutrition; it does not make it optional for anyone who does not buy it.

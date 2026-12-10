@@ -1,0 +1,102 @@
+---
+title: Error codes
+description: Every HTTP status code used or reserved by the MeatProxy API, with its standard meaning and what it means for a human.
+sidebar:
+  order: 6
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The MeatProxy API uses standard HTTP status codes with standard semantics. Each code also has a **meaning**: a description of the equivalent state of a human. Meanings are returned in the `meaning` field of every error response and can be looked up with `GET /api/v1/errors/{code}`.
+
+<Aside type="note">
+Real HTTP semantics always apply. Clients should branch on `status`, never on `meaning`. The meaning is supplementary context and may be read aloud in stand-ups.
+</Aside>
+
+## Status code table
+
+| Code | HTTP | Meaning | Detail |
+| --- | --- | --- | --- |
+| `200` | OK | Human reluctantly complied | The request succeeded. The human would like you to know it was not easy. |
+| `201` | Created | Human provisioned | A fictional instance object was generated. No human was harmed or hired. |
+| `202` | Accepted | Human said they'll look into it | The request has been acknowledged. Completion is not implied. |
+| `400` | Bad Request | Human misunderstood instructions | The request body was malformed or failed validation. See `details`. |
+| `401` | Unauthorized | Human doesn't know you | Reserved. The MeatProxy API does not use authentication. |
+| `402` | Payment Required | Human wants a raise | Reserved. No payment is ever required. |
+| `403` | Forbidden | Not in human's job description | The operation is not permitted, e.g. provisioning in a planned region. |
+| `404` | Not Found | Human went for coffee | The requested resource or instance type does not exist. |
+| `405` | Method Not Allowed | Human does not do that | The endpoint exists but does not accept this HTTP method. |
+| `408` | Request Timeout | Human is in a meeting | Reserved for timeouts. |
+| `409` | Conflict | Human disagrees | Reserved for state conflicts. |
+| `413` | Content Too Large | Human will not read all that | Request body exceeded 16 KiB. |
+| `415` | Unsupported Media Type | Human only reads JSON | POST bodies must be sent as application/json. |
+| `418` | I'm a teapot | Human prefers tea | Returned when refuelling a tea-preferring instance with coffee. |
+| `422` | Unprocessable Content | Human considers requirements unreasonable | Reserved. |
+| `429` | Too Many Requests | Human is overwhelmed | Rate limit exceeded. Respect the Retry-After header. |
+| `451` | Unavailable For Legal Reasons | Human contacted HR | Reserved. |
+| `500` | Internal Server Error | Human experienced an internal error | An unexpected error occurred. No internals are exposed. |
+| `502` | Bad Gateway | Management provided an invalid response | Reserved for upstream errors. |
+| `503` | Service Unavailable | Human is on annual leave | Reserved for maintenance. |
+| `504` | Gateway Timeout | Waiting for management approval | Reserved for upstream timeouts. |
+
+Codes marked **Reserved** are documented for completeness and are not currently returned by any endpoint.
+
+## Codes by endpoint
+
+| Endpoint | Possible codes |
+| --- | --- |
+| Any `GET` catalog endpoint | `200`, `405`, `429` |
+| `GET /api/v1/instances` | Also `400` for an unknown `family` |
+| `GET /api/v1/instances/{type}` | Also `404` |
+| `POST /api/v1/humans` | `201`, `400`, `403`, `404`, `405`, `413`, `415`, `429` |
+| `POST /api/v1/humans/{id}/coffee` | `200`, `400`, `404`, `413`, `415`, `418`, `429` |
+| `POST /api/v1/humans/{id}/sleep` | `202`, `400`, `404`, `413`, `415`, `429` |
+| `POST /api/v1/humans/{id}/meeting` | `200`, `400`, `404`, `413`, `415`, `429` |
+| `GET /api/v1/errors/{code}` | `200`, `400`, `404`, `429` |
+| Any unknown path under `/api/` | `404` |
+| Any endpoint | `500` if something unexpected happens |
+
+## Error response shape
+
+```json
+{
+  "error": {
+    "status": 403,
+    "code": "Forbidden",
+    "meaning": "Not in human's job description",
+    "message": "Moon is planned. No breathable atmosphere. Provisioning unavailable. Lunch delivery not supported."
+  },
+  "simulated": true
+}
+```
+
+`details` is included when there is structured information to report, such as validation issues or the list of allowed instance families.
+
+## Looking up a code
+
+```bash
+curl -s https://meatproxy.space/api/v1/errors/402
+```
+
+```json
+{
+  "data": {
+    "code": 402,
+    "http": "Payment Required",
+    "meaning": "Human wants a raise",
+    "detail": "Reserved. No payment is ever required."
+  },
+  "simulated": true
+}
+```
+
+A path segment that is not exactly three digits returns `400`. A three-digit code that is not in the table returns `404`: `No description for 299. The human responsible went for coffee.`
+
+## Handling guidance
+
+| Class | Retry | Notes |
+| --- | --- | --- |
+| `2xx` | No | `202` means accepted, not done. Plan accordingly |
+| `400`, `403`, `404`, `405`, `413`, `415`, `418` | No | Fix the request. Retrying unchanged requests does not change the human's mind |
+| `429` | Yes, after `Retry-After` | Back off |
+| `5xx` | Yes, with backoff | Rare. The API has no upstream dependencies, including management |

@@ -1,0 +1,98 @@
+---
+import VerifyNotice from '../../components/ui/VerifyNotice.astro';
+import Base from '../../layouts/Base.astro';
+import WallItem from '../../components/community/WallItem.astro';
+import { apiFind } from '../../lib/api';
+import type { WallThread } from '../../lib/types';
+const { number } = Astro.params;
+if (!/^\d+$/.test(number ?? '')) return Astro.rewrite('/404');
+const w = await apiFind<WallThread>(Astro, `/wall/${number}`);
+if (!w) return Astro.rewrite('/404');
+if (w.parent_id) {
+  // A reply (e.g. from search) is shown in its thread: replies have no reply form of their own.
+  const parent = await apiFind<WallThread>(Astro, `/wall/${w.parent_id}`);
+  if (!parent) return Astro.rewrite('/404');
+  return Astro.redirect(`/wall/${parent.number}#t-${w.number}`);
+}
+const me = Astro.locals.me;
+---
+
+<Base title={`Transmission #${w.number}`} description={w.body.slice(0, 160)} section="wall">
+  <div style="max-width:780px">
+    <p class="label">
+      <a href="/wall">The Wall</a> / transmission #{w.number}
+    </p>
+    <WallItem post={w} link={false} />
+    {w.can_edit && (
+      <details>
+        <summary class="small mono">Edit transmission</summary>
+        <form method="post" data-api={`/wall/${w.id}`} data-method="PATCH" data-reload>
+          <div class="field">
+            <label for="we">Text</label>
+            <textarea id="we" name="body" maxlength="500" required>{w.body}</textarea>
+          </div>
+          <p class="form-error" data-error></p>
+          <button class="btn small">Save</button>
+        </form>
+      </details>
+    )}
+    <p class="row small">
+      <button type="button" class="btn small" id="copy-link">
+        Copy permalink
+      </button>
+    </p>
+    <h2 style="margin-top:2rem">Replies</h2>
+    {w.replies.length ? (
+      w.replies.map((r) => (
+        <div style="margin-left:1.5rem">
+          <WallItem post={r} link={false} />
+          {r.can_edit && (
+            <details>
+              <summary class="small mono">Edit reply</summary>
+              <form method="post" data-api={`/wall/${r.id}`} data-method="PATCH" data-reload>
+                <div class="field">
+                  <label for={`we-${r.id}`}>Text</label>
+                  <textarea id={`we-${r.id}`} name="body" maxlength="500" required>{r.body}</textarea>
+                </div>
+                <p class="form-error" data-error></p>
+                <button class="btn small">Save</button>
+              </form>
+            </details>
+          )}
+        </div>
+      ))
+    ) : (
+      <p class="muted">Nobody has replied. They may be in a meeting.</p>
+    )}
+    {w.reply_count > w.replies.length && (
+      <p class="muted small">
+        Showing the first {w.replies.length} of {w.reply_count} replies.
+      </p>
+    )}
+    {me.authenticated && me.verified ? (
+      <form method="post" data-api={`/wall/${w.id}/replies`} data-method="POST" data-reload style="margin-top:1rem">
+        <div class="field">
+          <label for="wr">Reply</label>
+          <textarea id="wr" name="body" maxlength="500" required rows="3"></textarea>
+        </div>
+        <p class="form-error" data-error></p>
+        <button class="btn primary small">Reply</button>
+      </form>
+    ) : me.authenticated ? (
+      <VerifyNotice />
+    ) : (
+      <p>
+        <a href={`/login?next=${encodeURIComponent(Astro.url.pathname)}`}>Log in</a> to reply.
+      </p>
+    )}
+  </div>
+</Base>
+<script>
+  import { copyText } from '../../lib/sharecard';
+  // Delegated: replies and edits refresh #main in place, which would drop a listener bound to the button.
+  document.addEventListener('click', async (e) => {
+    const b = (e.target as Element).closest('#copy-link');
+    if (!b) return;
+    b.textContent = (await copyText(location.href.split('#')[0]!)) ? 'Copied' : 'Copy failed';
+  });
+</script>

@@ -1,0 +1,75 @@
+---
+const { small = false, tagline = false } = Astro.props;
+---
+
+<a href="/" class="logo" aria-label="MeatProxy home">
+  <svg viewBox="0 0 32 32" width={small ? 28 : 40} height={small ? 28 : 40} shape-rendering="crispEdges" aria-hidden="true">
+    <!-- Inline (not <img>) so the pins use currentColor and follow the day/night theme. Same art as /brand/symbol.svg. -->
+    <g fill="currentColor">
+      <rect x="8" y="1" width="2" height="4" />
+      <rect x="13" y="1" width="2" height="4" />
+      <rect x="18" y="1" width="2" height="4" />
+      <rect x="23" y="1" width="2" height="4" />
+      <rect x="8" y="27" width="2" height="4" />
+      <rect x="13" y="27" width="2" height="4" />
+      <rect x="18" y="27" width="2" height="4" />
+      <rect x="23" y="27" width="2" height="4" />
+      <rect x="1" y="8" width="4" height="2" />
+      <rect x="1" y="13" width="4" height="2" />
+      <rect x="1" y="18" width="4" height="2" />
+      <rect x="1" y="23" width="4" height="2" />
+      <rect x="27" y="8" width="4" height="2" />
+      <rect x="27" y="13" width="4" height="2" />
+      <rect x="27" y="18" width="4" height="2" />
+      <rect x="27" y="23" width="4" height="2" />
+    </g>
+    <rect x="5" y="5" width="22" height="22" fill="#c75d42" />
+    <rect x="5" y="5" width="22" height="22" fill="none" stroke="#20211e" stroke-width="2" />
+    <rect x="7" y="7" width="3" height="1" fill="#e9a08c" />
+    <rect x="21" y="22" width="4" height="1" fill="#e9a08c" />
+    <rect x="20" y="8" width="2" height="1" fill="#e9a08c" />
+    <g fill="#f5f2e9">
+      <rect x="9" y="10" width="3" height="12" />
+      <rect x="20" y="10" width="3" height="12" />
+      <rect x="12" y="12" width="2" height="3" />
+      <rect x="18" y="12" width="2" height="3" />
+      <rect x="14" y="14" width="4" height="3" />
+    </g>
+    <rect x="24" y="23" width="2" height="2" fill="#d6f451" />
+  </svg>
+  <span>
+    <span class="word">
+      meatproxy<span class="cur">_</span>
+    </span>
+    {tagline && !small && <span class="sub">THE BIOLOGICAL INTERNET</span>}
+  </span>
+</a>
+<style>
+  .logo {
+    display: inline-flex;
+    gap: 0.6rem;
+    align-items: center;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .logo:hover {
+    background: none;
+    color: var(--ink);
+  }
+  .word {
+    display: block;
+    font: 700 1.6rem/1 var(--f-head);
+    letter-spacing: -0.03em;
+  }
+  .cur {
+    color: var(--meat-raw);
+    animation: blink 1.1s steps(1) infinite;
+  }
+  .sub {
+    display: block;
+    font: 600 0.62rem/1 var(--f-mono);
+    letter-spacing: 0.22em;
+    color: var(--ink-2);
+    margin-top: 0.3rem;
+  }
+</style>

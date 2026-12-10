@@ -1,0 +1,76 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+
+const exclusions = [
+  'Nights',
+  'Weekends',
+  'Holidays',
+  'Lunch',
+  'Coffee breaks',
+  'Meetings',
+  'Mondays',
+  'Friday afternoons',
+  'Existential crises',
+  'Weather considered too nice for work',
+];
+const credits = [
+  ['< 66.6%', '10 MeatCredits'],
+  ['< 50%', '25 MeatCredits'],
+  ['< 25%', '50 MeatCredits and a handwritten apology'],
+  ['0%', 'A team lunch, fictional'],
+];
+---
+
+<PageLayout
+  title="Service Level Agreement"
+  description="The MeatProxy SLA: 66.6% fictional availability, with exclusions for nights, weekends, lunch, Mondays and existential crises. Credits in MeatCredits."
+  eyebrow="LEGAL // SLA"
+  heading="Service Level Agreement"
+  lede="Advertised availability: 66.6%. All figures are fictional."
+>
+  <article class="wrap grid gap-12 py-14 lg:grid-cols-2">
+    <div class="prose-mp">
+      <h2 class="!mt-0">Commitment</h2>
+      <p>
+        MeatProxy commits to making each biological instance available for 66.6% of the Eligible Period, measured monthly by a
+        human with a stopwatch who is also subject to this SLA.
+      </p>
+      <h2>Exclusions</h2>
+      <p>The following periods are excluded from the Eligible Period:</p>
+      <ul>
+        {exclusions.map((e) => (
+          <li>{e}</li>
+        ))}
+      </ul>
+      <p>After exclusions, the Eligible Period is approximately Tuesday to Thursday, 10:00–11:30, in good weather.</p>
+    </div>
+    <div>
+      <h2 class="text-3xl">Service credits</h2>
+      <p class="mt-3 text-ink-2">
+        Credits are paid in MeatCredits, a fictional currency with no monetary value, redeemable for nothing.
+      </p>
+      <div class="table-wrap mt-5">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th scope="col">Monthly availability</th>
+              <th scope="col">Credit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {credits.map(([a, c]) => (
+              <tr>
+                <td class="font-mono">{a}</td>
+                <td>{c}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-6 border-l-4 border-warn bg-surface p-4 text-sm">
+        To claim credits, submit a ticket within 30 days. The ticket will be reviewed in the next sprint planning meeting, which
+        is itself excluded from the SLA.
+      </p>
+    </div>
+  </article>
+</PageLayout>

@@ -1,0 +1,39 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { OPERATOR } from '../data/operator';
+---
+
+<Prose title="Terms of use" kicker="TERMS // DRAFT FOR OPERATOR REVIEW" description="The terms for using MeatProxy.">
+  <p class="tag warn">Draft: requires operator and legal review before public launch.</p>
+  <ol>
+    <li>
+      <strong>Who can join.</strong> You must be 18 or older.
+    </li>
+    <li>
+      <strong>Your content.</strong> You keep the rights to what you post. You give MeatProxy a licence to host and display it on
+      the site and its RSS feeds for as long as it is published.
+    </li>
+    <li>
+      <strong>Behaviour.</strong> Follow the <a href="/rules">community rules</a>. We may hide content or restrict accounts that
+      break them.
+    </li>
+    <li>
+      <strong>Satire.</strong> Human as a Service, MeatBench classifications, the AI Replacement Calculator and similar features
+      are fiction. Nothing on MeatProxy is professional, medical, legal or career advice. No humans can be provisioned. No
+      payments are accepted.
+    </li>
+    <li>
+      <strong>No warranty.</strong> MeatProxy is a hobby project provided as is. Humanity is still in beta.
+    </li>
+    <li>
+      <strong>Leaving.</strong> You can delete your account at any time.
+    </li>
+    <li>
+      <strong>Changes.</strong> We'll announce material changes on the site.
+    </li>
+    <li>
+      <strong>Operator and jurisdiction:</strong> MeatProxy is run by {OPERATOR.name}, {OPERATOR.address}. The law of{' '}
+      {OPERATOR.jurisdiction} applies, without taking away protections you have under the consumer law of your own country.
+    </li>
+  </ol>
+</Prose>

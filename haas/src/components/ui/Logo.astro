@@ -1,0 +1,56 @@
+---
+interface Props {
+  variant?: 'full' | 'symbol';
+  subtitle?: boolean;
+  class?: string;
+}
+const { variant = 'full', subtitle = false, class: cls = '' } = Astro.props;
+---
+
+<span class:list={['inline-flex items-center gap-2.5 select-none', cls]}>
+  <svg viewBox="0 0 32 32" class="h-8 w-8 flex-none" aria-hidden="true">
+    <g class="fill-ink">
+      <rect x="9" y="1" width="2" height="4"></rect>
+      <rect x="15" y="1" width="2" height="4"></rect>
+      <rect x="21" y="1" width="2" height="4"></rect>
+      <rect x="9" y="27" width="2" height="4"></rect>
+      <rect x="15" y="27" width="2" height="4"></rect>
+      <rect x="21" y="27" width="2" height="4"></rect>
+      <rect x="1" y="9" width="4" height="2"></rect>
+      <rect x="1" y="15" width="4" height="2"></rect>
+      <rect x="1" y="21" width="4" height="2"></rect>
+      <rect x="27" y="9" width="4" height="2"></rect>
+      <rect x="27" y="15" width="4" height="2"></rect>
+      <rect x="27" y="21" width="4" height="2"></rect>
+    </g>
+    <!-- chip body stays dark in both themes so the lime M keeps its contrast -->
+    <rect x="5" y="5" width="22" height="22" fill="#20211E" class="stroke-ink" stroke-width="1"></rect>
+    <g fill="#D6F451">
+      <rect x="8.5" y="8.5" width="3" height="15"></rect>
+      <rect x="20.5" y="8.5" width="3" height="15"></rect>
+      <rect x="11.5" y="11.5" width="3" height="3"></rect>
+      <rect x="17.5" y="11.5" width="3" height="3"></rect>
+      <rect x="14.5" y="14.5" width="3" height="3"></rect>
+    </g>
+    <rect x="24" y="6" width="2" height="2" fill="#C75D42"></rect>
+  </svg>
+  {variant === 'full' && (
+    <span class="flex flex-col leading-none">
+      <span class="font-mono text-lg font-bold tracking-tight">
+        meatproxy<span class="cursor">_</span>
+      </span>
+      {subtitle && <span class="label mt-1 !text-[0.6rem]">Organic Compute Infrastructure</span>}
+    </span>
+  )}
+</span>
+
+<style>
+  .cursor {
+    animation: blink 1.1s steps(1) infinite;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+</style>

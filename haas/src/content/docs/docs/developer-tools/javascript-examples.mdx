@@ -1,0 +1,146 @@
+---
+title: JavaScript examples
+description: Calling the MeatProxy REST API from JavaScript and TypeScript using fetch, in the browser or Node.js.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+These examples use the standard `fetch` API, available in all modern browsers and in Node.js 18 and later. There is no MeatProxy SDK for JavaScript. CORS is open (`Access-Control-Allow-Origin: *`), so the same code works from a web page on any origin.
+
+<Aside type="note">
+Responses are simulated and the API is stateless. The [API playground](/playground) is a convenient place to inspect responses before writing code.
+</Aside>
+
+## A small client
+
+```js
+const BASE_URL = 'https://meatproxy.space/api/v1';
+
+export class MeatProxyError extends Error {
+  constructor({ status, code, meaning, message, details }) {
+    super(`${status} ${code}: ${message} (${meaning})`);
+    this.status = status;
+    this.meaning = meaning;
+    this.details = details;
+  }
+}
+
+export async function call(path, { method = 'GET', body } = {}) {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const payload = await res.json();
+  if (!res.ok) throw new MeatProxyError(payload.error);
+  return payload;
+}
+```
+
+The `Content-Type` header is required for any request with a body. Omitting it returns `415 Unsupported Media Type` (human only reads JSON).
+
+## Read the catalog
+
+```js
+const { data, count } = await call('/instances?family=management');
+console.log(`${count} management instances`);
+for (const i of data) console.log(i.id, i.name, i.hourlyPrice);
+```
+
+```text
+3 management instances
+h4.architect Enterprise Architect 399.99
+h5.executive Executive 999.99
+h5.consultant Management Consultant 1499.99
+```
+
+## List provisionable regions
+
+```js
+const { data: regions } = await call('/regions');
+const usable = regions.filter((r) => r.status !== 'planned');
+console.log(usable.map((r) => `${r.id} (x${r.priceMultiplier})`).join('\n'));
+```
+
+`eu-south-beach-1` has status `seasonal` and is provisionable. `moon-1` has status `planned` and is not.
+
+## Provision and operate a human
+
+```js
+const human = await call('/humans', {
+  method: 'POST',
+  body: {
+    instance_type: 'h2.creative',
+    region: 'home-office-1',
+    name: 'brand-refresh',
+    remote_work: true,
+    motivation_source: 'passion',
+  },
+});
+
+console.log(human.id, human.status, human.complaints[0]);
+
+const coffee = await call(`/humans/${human.id}/coffee`, {
+  method: 'POST',
+  body: { cups: 1, type: 'espresso' },
+});
+console.log(coffee.caffeine_level); // 42
+
+const meeting = await call(`/humans/${human.id}/meeting`, {
+  method: 'POST',
+  body: { topic: 'Make the logo bigger', minutes: 30 },
+});
+console.log(meeting.productivity_impact, meeting.follow_up_meeting_scheduled); // -42% true
+```
+
+## Handle specific errors
+
+```js
+try {
+  await call('/humans/meat_8f92a/coffee', { method: 'POST', body: { type: 'tea' } });
+} catch (err) {
+  if (err instanceof MeatProxyError && err.status === 418) {
+    console.log('Switching to the kettle.');
+  } else {
+    throw err;
+  }
+}
+```
+
+Validation errors include `details`:
+
+```js
+try {
+  await call('/humans', { method: 'POST', body: { instance_type: 'h2.standard', salary: 'competitive' } });
+} catch (err) {
+  console.log(err.status, err.details);
+  // 400 [ { path: '', message: 'Unrecognized key: "salary"' } ]
+}
+```
+
+## Retry on rate limits
+
+```js
+export async function callWithRetry(path, options, attempts = 3) {
+  for (let n = 0; n < attempts; n++) {
+    const res = await fetch(`${BASE_URL}${path}`, options);
+    if (res.status !== 429) return res.json();
+    const wait = Number(res.headers.get('Retry-After') ?? '1');
+    await new Promise((r) => setTimeout(r, wait * 1000));
+  }
+  throw new Error('Human is overwhelmed');
+}
+```
+
+`Retry-After` is exposed to browsers through CORS, so this works from any origin.
+
+## Display a fortune
+
+```js
+const { fortune } = await call('/fortune');
+document.querySelector('#excuse').textContent = fortune;
+```
+
+Suitable for status pages, stand-up bots and retrospective slides.

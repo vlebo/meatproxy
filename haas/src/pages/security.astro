@@ -1,0 +1,130 @@
+---
+import { url } from '~/lib/url';
+import { ShieldCheck, Fingerprint, ScanFace, DoorClosed, Scale, Flame, Lock, GraduationCap, KeyRound } from 'lucide-vue-next';
+import PageLayout from '~/layouts/PageLayout.astro';
+import SectionHead from '~/components/marketing/SectionHead.astro';
+
+const features = [
+  {
+    icon: Fingerprint,
+    t: 'Biological authentication',
+    d: 'Every instance carries a unique, non-rotatable credential. Please do not lose your fingers.',
+  },
+  { icon: KeyRound, t: 'Fingerprint support', d: 'Ten factors per instance. Most deployments use one, usually the index.' },
+  {
+    icon: ScanFace,
+    t: 'Facial recognition',
+    d: 'Works reliably, except after haircuts, on Monday mornings and on video calls with the camera off.',
+  },
+  {
+    icon: DoorClosed,
+    t: 'Physical access controls',
+    d: 'Badge readers, locked doors and a receptionist who has seen everything.',
+  },
+  {
+    icon: Scale,
+    t: 'HR-enforced policies',
+    d: 'Policy-as-HR. Violations are evaluated asynchronously, then in a meeting, then in writing.',
+  },
+  { icon: Flame, t: 'Human firewall', d: 'Blocks phishing attempts with an accuracy that drops sharply on Friday afternoons.' },
+  {
+    icon: Lock,
+    t: 'Selective memory encryption',
+    d: 'Sensitive data is stored in a format the instance itself can no longer read.',
+  },
+  {
+    icon: GraduationCap,
+    t: 'Security awareness training',
+    d: 'Mandatory annual module. Completed at 1.75× playback speed with the tab muted.',
+  },
+  {
+    icon: ShieldCheck,
+    t: 'Password reset via another human',
+    d: 'Self-service is available by asking the person at the next desk.',
+  },
+];
+
+const compliance = [
+  ['SOC 2', 'Slightly Overworked Carbon'],
+  ['ISO 9001-ish', 'Quality management, broadly speaking'],
+  ['GDPR', 'General Data Procrastination Regulation'],
+  ['PCI', 'Personal Caffeine Infrastructure'],
+  ['HIPAA', 'Humans In Perpetual Administrative Activities'],
+];
+---
+
+<PageLayout
+  title="Security"
+  description="Security is in our DNA. Literally. Biological authentication, HR-enforced policies, fictional compliance parodies and the MeatProxy shared responsibility model."
+  eyebrow="TRUST // SECURITY & COMPLIANCE"
+  heading="Security is in our DNA. Literally."
+  lede="Defence in depth, starting with skin. MeatProxy protects biological workloads with layered controls, most of which involve a lanyard."
+>
+  <section class="wrap py-16">
+    <SectionHead num="01" label="Controls" title="Security features." />
+    <ul class="grid border-l-2 border-t-2 border-line sm:grid-cols-2 lg:grid-cols-3">
+      {features.map((f) => (
+        <li class="border-b-2 border-r-2 border-line bg-surface p-6">
+          <f.icon class="h-6 w-6" aria-hidden="true" stroke-width={1.75} />
+          <h3 class="mt-4 text-xl">{f.t}</h3>
+          <p class="mt-2 text-sm text-ink-2">{f.d}</p>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="border-y-2 border-line bg-surface">
+    <div class="wrap py-16">
+      <SectionHead num="02" label="Compliance" title="Fictional compliance programs.">
+        <p class="mt-4 border-l-4 border-warn bg-bg px-4 py-3 text-sm">
+          These are parodies. MeatProxy holds no certifications of any kind, does not display real certification badges and is not
+          audited by anyone.
+        </p>
+      </SectionHead>
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {compliance.map(([k, v]) => (
+          <div class="border-2 border-dashed border-line p-5 text-center">
+            <p class="font-display text-2xl font-bold">{k}</p>
+            <p class="mt-2 text-sm text-ink-2">{v}</p>
+            <p class="mt-3 font-mono text-[0.6rem] uppercase text-ink-2">Not a certification</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap py-16">
+    <SectionHead num="03" label="Shared responsibility" title="Who is responsible for what." />
+    <div class="grid gap-6 md:grid-cols-2">
+      <div class="panel">
+        <h3 class="panel-head !font-mono !text-[0.72rem]">MeatProxy is responsible for</h3>
+        <ul class="list-[square] space-y-2 p-6 pl-10">
+          <li>Biological resource availability</li>
+          <li>Simulated infrastructure</li>
+          <li>Fictional provisioning</li>
+          <li>Providing questionable documentation</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3 class="panel-head !bg-accent !font-mono !text-[0.72rem] !text-on-accent">The customer is responsible for</h3>
+        <ul class="list-[square] space-y-2 p-6 pl-10">
+          <li>Reasonable requirements</li>
+          <li>Caffeine</li>
+          <li>Clear communication</li>
+          <li>Avoiding unnecessary meetings</li>
+          <li>Understanding that this entire service is satire</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap prose-mp pb-8">
+    <h2 class="!mt-0">Actual security of this website</h2>
+    <p>
+      Less funny, more true: this site has no user accounts and stores no personal data on the server. The console keeps its state
+      in your browser's localStorage. The mock API validates all input, limits request bodies to 16 KiB, rate-limits clients,
+      executes no user-supplied commands and makes no outbound requests. See the{' '}
+      <a href={url('/legal/privacy')}>privacy policy</a> for what the server logs.
+    </p>
+  </section>
+</PageLayout>

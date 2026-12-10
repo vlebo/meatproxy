@@ -1,0 +1,79 @@
+---
+import Base from '../layouts/Base.astro';
+import Pager from '../components/ui/Pager.astro';
+import { api } from '../lib/api';
+import type { Signals } from '../lib/types';
+import { ago } from '../lib/format';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Signals>(Astro, `/signals?page=${page}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+---
+
+<Base title="Signals" noindex>
+  <div style="max-width:780px">
+    <div class="row between">
+      <div>
+        <p class="label">SIGNALS // {data.unread} UNREAD</p>
+        <h1>Signals</h1>
+      </div>
+      {data.unread > 0 && (
+        <button type="button" class="btn small" data-call="POST /signals/read-all">
+          Mark all as read
+        </button>
+      )}
+    </div>
+    {data.items.length === 0 ? (
+      <p class="empty">No notifications. You are free.</p>
+    ) : (
+      <ul class="sig">
+        {data.items.map((n) => (
+          <li class={n.read ? 'read' : ''}>
+            <span class="label">
+              {n.kind.replace('_', ' ')} · {ago(n.created_at)}
+            </span>
+            <p>
+              {n.link ? (
+                <a href={n.link} data-read={n.read ? undefined : n.id}>
+                  {n.text}
+                </a>
+              ) : (
+                n.text
+              )}
+            </p>
+            <button
+              type="button"
+              class="btn small ghost"
+              data-call={`PATCH /signals/${n.id}`}
+              data-body={JSON.stringify({ read: !n.read })}
+            >
+              {n.read ? 'Mark unread' : 'Mark read'}
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+    <Pager page={data.page} pages={data.pages} />
+    <p class="small muted">
+      Configure which signals you receive in <a href="/settings/notifications">settings</a>. Unsubscribe from a discussion on its
+      page.
+    </p>
+  </div>
+</Base>
+<style>
+  .sig {
+    list-style: none;
+    padding: 0;
+    border-top: 2px solid var(--border);
+  }
+  .sig li {
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .sig li:not(.read) {
+    border-left: 6px solid var(--accent);
+    padding-left: 0.8rem;
+  }
+  .sig p {
+    margin: 0.2rem 0;
+  }
+</style>

@@ -1,0 +1,85 @@
+@import './fonts.css';
+@import './tokens.css';
+
+/* Night Shift (Starlight's default is dark) */
+:root {
+  --sl-font: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --sl-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --sl-color-white: #eae6da;
+  --sl-color-gray-1: #dcd8cc;
+  --sl-color-gray-2: #c4c0b3;
+  --sl-color-gray-3: #a2a699;
+  --sl-color-gray-4: #6b7064;
+  --sl-color-gray-5: #42483e;
+  --sl-color-gray-6: #20231e;
+  --sl-color-black: #151714;
+  --sl-color-accent-low: #2f3a10;
+  --sl-color-accent: #d6f451;
+  --sl-color-accent-high: #e6fa8f;
+  --sl-color-text-invert: #151714;
+}
+
+:root[data-theme='light'] {
+  --sl-color-white: #20211e;
+  --sl-color-gray-1: #2d2e2a;
+  --sl-color-gray-2: #3c3d37;
+  --sl-color-gray-3: #55554b;
+  --sl-color-gray-4: #8a897d;
+  --sl-color-gray-5: #c4c0b3;
+  --sl-color-gray-6: #ddd9ce;
+  --sl-color-gray-7: #f5f2e9;
+  --sl-color-black: #eae6da;
+  --sl-color-accent-low: #eef9c4;
+  --sl-color-accent: #4d5c0a;
+  --sl-color-accent-high: #2f3a06;
+  --sl-color-text-invert: #20211e;
+  --sl-color-bg-accent: #d6f451;
+}
+
+.site-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.sl-markdown-content h1,
+.sl-markdown-content h2,
+.sl-markdown-content h3,
+h1#_top {
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Brutalist touches: square corners, hard borders */
+:root {
+  --sl-border-radius: 0;
+}
+.sl-markdown-content :is(table) {
+  border: 2px solid var(--sl-color-gray-5);
+}
+.sl-markdown-content code:not(pre code) {
+  border-radius: 0;
+}
+starlight-tabs [role='tab'],
+.card,
+.sl-link-card,
+.starlight-aside,
+.expressive-code .frame {
+  border-radius: 0 !important;
+}
+.starlight-aside {
+  border-inline-start-width: 4px;
+}
+
+/* Current page in the sidebar: lime with dark text in both themes, same as the site menus.
+   (Starlight's default uses text-invert on text-accent, which is dark on dark olive in our light theme.) */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background-color: #d6f451;
+  color: #20211e;
+}
+
+.site-title {
+  color: var(--sl-color-white);
+}

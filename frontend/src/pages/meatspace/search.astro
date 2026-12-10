@@ -1,0 +1,115 @@
+---
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Empty from '../../components/ui/Empty.astro';
+import Pager from '../../components/ui/Pager.astro';
+import MeatspaceNav from '../../components/community/MeatspaceNav.astro';
+import { api, apiMaybe, qs, ApiError } from '../../lib/api';
+import type { Channel, Page, SearchHit } from '../../lib/types';
+import { ago } from '../../lib/format';
+const p = Astro.url.searchParams;
+const q = (p.get('q') ?? '').trim();
+const kind = p.get('kind') || 'all';
+const channel = p.get('channel') || '';
+const since = p.get('since') || '';
+const until = p.get('until') || '';
+const page = Math.max(1, Number(p.get('page')) || 1);
+const channels = (await apiMaybe<Channel[]>(Astro, '/channels')) ?? [];
+let data: Page<SearchHit> | null = null,
+  error = '';
+if (q.length >= 2) {
+  try {
+    data = await api<Page<SearchHit>>(Astro, `/search${qs({ q, kind, channel, since, until, page })}`);
+  } catch (e) {
+    error = e instanceof ApiError ? e.message : 'Search failed.';
+  }
+  if (data && page > data.pages) return Astro.rewrite('/404');
+}
+---
+
+<Base title={q ? `Search: ${q}` : 'Search'} noindex section="meatspace">
+  <div class="grid-3">
+    <MeatspaceNav />
+    <div class="stack">
+      <h1>Search the network</h1>
+      <form method="get" class="panel" role="search">
+        <div class="body">
+          <div class="field">
+            <label for="s-q">Search</label>
+            <input id="s-q" name="q" type="search" value={q} minlength="2" maxlength="120" required />
+          </div>
+          <div class="row">
+            <label class="label" for="s-k">
+              In
+            </label>
+            <select id="s-k" name="kind" style="width:auto">
+              {['all', 'threads', 'replies', 'wall', 'profiles'].map((k) => (
+                <option selected={k === kind}>{k}</option>
+              ))}
+            </select>
+            <label class="label" for="s-c">
+              Channel
+            </label>
+            <select id="s-c" name="channel" style="width:auto">
+              <option value="">Any</option>
+              {channels.map((c) => (
+                <option value={c.slug} selected={c.slug === channel}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <label class="label" for="s-f">
+              From
+            </label>
+            <input id="s-f" type="date" name="since" value={since} style="width:auto" />
+            <label class="label" for="s-u">
+              To
+            </label>
+            <input id="s-u" type="date" name="until" value={until} style="width:auto" />
+            <button class="btn primary" type="submit">
+              Search
+            </button>
+          </div>
+        </div>
+      </form>
+      {error && <p class="form-error">{error}</p>}
+      {data && (
+        <Panel title={`${data.total} results`}>
+          {data.items.length === 0 ? (
+            <Empty title="No results found.">Your memory may be experiencing eventual consistency.</Empty>
+          ) : (
+            <ol class="results">
+              {data.items.map((r) => (
+                <li>
+                  <span class="tag">{r.kind}</span>{' '}
+                  <a href={r.url}>
+                    <strong>{r.title}</strong>
+                  </a>{' '}
+                  <span class="small mono muted">{ago(r.at)}</span>
+                  <p class="small muted">{r.excerpt}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          <Pager page={data.page} pages={data.pages} params={{ q, kind, channel, since, until }} />
+        </Panel>
+      )}
+    </div>
+    <aside>
+      <Panel title="How search works">
+        <p class="small">
+          PostgreSQL full-text search over public threads, replies, Wall transmissions and directory profiles. Hidden, deleted and
+          private content is excluded.
+        </p>
+      </Panel>
+    </aside>
+  </div>
+</Base>
+<style>
+  .results {
+    padding-left: 1.2rem;
+  }
+  .results li {
+    margin-bottom: 0.8rem;
+  }
+</style>

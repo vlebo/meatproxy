@@ -1,0 +1,80 @@
+---
+title: Load balancing
+description: Strategies for distributing workloads across the members of a meat cluster, and the health checks that keep traffic away from unavailable humans.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Load balancing distributes workloads across the members of a meat cluster so that no single instance is overloaded while others are idle. In biological deployments, the default load balancer is "whoever answered last time", which routes nearly all traffic to the most helpful instance until it burns out.
+
+MeatProxy does not ship a managed load balancer. Workloads are assigned per instance in the [console](/console). This page describes the strategies operators use and the signals available to them.
+
+## Health checks
+
+Before routing work to an instance, check that it can accept it. The instance's state is the primary health signal:
+
+| State | Healthy for new work | Notes |
+| --- | --- | --- |
+| `running` | Yes | Preferred target |
+| `procrastinating` | Yes | Assigning work returns it to `running` |
+| `awaiting_coffee` | Degraded | Work is queued but processed at 30% until refuelled |
+| `meeting` | No | Work cannot be assigned |
+| `lunch` | No | Work cannot be assigned |
+| `sleeping` | No | Do not wake for non-urgent work |
+| `leave` | No | Recalling is possible and expensive |
+| `burned_out` | No | Remove from rotation and recover |
+| `provisioning` | No | Not yet initialised |
+
+A secondary signal is the `workload` metric. Instances above 80 are thermally throttled and should be removed from rotation until they drain. See [Workload scheduling](/docs/human-compute/workload-scheduling/).
+
+## Strategies
+
+### Round robin
+
+Assign each new workload to the next healthy member in order. Simple and fair. Ignores the fact that members have different productivity and therefore drain their queues at different rates.
+
+### Least outstanding work
+
+Assign to the healthy member with the lowest `workload`. This is the recommended default. It adapts to differences in productivity and naturally avoids throttled instances.
+
+### Weighted by productivity
+
+Assign in proportion to each member's current productivity. Efficient, but it routes the most work to the most productive member, which increases its stress, which eventually reduces its productivity. The strategy is self-correcting in the least pleasant way.
+
+### Sticky sessions
+
+Route all work for a given project to the same instance. This preserves context, which is the scarcest resource in a meat cluster. It also creates a single point of failure. When that instance goes on leave, the project goes with it.
+
+<Aside type="tip">
+Use sticky sessions for context-heavy work and least outstanding work for everything else. Write down the context for sticky work somewhere outside the instance, so that failover is possible.
+</Aside>
+
+### The helpful-colleague antipattern
+
+In the absence of an explicit strategy, work flows toward the instance that is most reliable and least likely to refuse. This is an unweighted, unbounded, health-check-free load balancer. It produces excellent results until the instance reaches 95 stress.
+
+## Connection draining
+
+To take an instance out of rotation gracefully:
+
+1. Stop assigning new workloads.
+2. Wait for `workload` to drain to 0. Each tick, a running instance drains `max(1, productivity / 15)` points.
+3. Perform the maintenance action, such as sleep or holiday.
+
+Draining an instance by scheduling a meeting is not recommended. Work is paused, not drained.
+
+## Global load balancing
+
+To distribute work across regions, create one cluster per region and balance between them. Take operating hours into account: routing work to `eu-central-office-1` at 16:29 is technically successful and practically pointless. See [Regional connectivity](/docs/networking/regional-connectivity/).
+
+## Overload protection
+
+When a whole cluster is saturated, adding more work raises stress everywhere. Options, in order of preference:
+
+1. Reduce incoming work. Ask the control plane to prioritise.
+2. Increase `desired`, and accept the provisioning delay and [management overhead](/docs/clusters/management-overhead/).
+3. Purchase the Enterprise Excuse Generation add-on ($49 per instance per month) for context-aware, audit-ready explanations for missed deadlines.
+
+Option 3 does not increase capacity. It is the most frequently purchased.

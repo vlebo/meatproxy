@@ -1,0 +1,51 @@
+export const LAB_TOOLS = [
+  {
+    slug: 'meeting-cost',
+    name: 'Meeting Cost Calculator',
+    title: 'This could have been an email.',
+    blurb: 'Real arithmetic on what that recurring meeting costs.',
+    nature: 'Factual arithmetic on your inputs; commentary is satire.',
+    icon: '€',
+  },
+  {
+    slug: 'human-benchmark',
+    name: 'MeatBench',
+    title: 'MeatBench — Biological Performance Test',
+    blurb: 'Reaction, memory, typing, patterns, attention.',
+    nature: 'Measurements are real browser timings; classifications are fiction.',
+    icon: '⏱',
+  },
+  {
+    slug: 'corporate-translator',
+    name: 'Corporate Translator',
+    title: 'Enterprise to Human Translation Service',
+    blurb: 'Corporate to plain English and back.',
+    nature: 'Curated dictionary. Not AI and it says so when it is stumped.',
+    icon: '⇄',
+  },
+  {
+    slug: 'ai-replacement',
+    name: 'AI Replacement Calculator',
+    title: 'Will a machine take your job? (fictionally)',
+    blurb: 'A fictional assessment based mainly on jars.',
+    nature: 'Entirely fictional. Predicts nothing.',
+    icon: '⌁',
+  },
+  {
+    slug: 'human-uptime',
+    name: 'Human Uptime Calculator',
+    title: 'Human availability report.',
+    blurb: 'A fictional SLA for your self-reported day.',
+    nature: 'Real arithmetic on self-reported hours; SLA framing is satire.',
+    icon: '%',
+  },
+  {
+    slug: 'human-captcha',
+    name: 'Human CAPTCHA',
+    title: 'Prove that you are suspiciously human.',
+    blurb: 'A questionnaire and a certificate. Not a security check.',
+    nature: 'Fiction. Cannot distinguish humans from bots.',
+    icon: '☺',
+  },
+] as const;
+export type LabSlug = (typeof LAB_TOOLS)[number]['slug'];

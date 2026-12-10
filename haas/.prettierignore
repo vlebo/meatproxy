@@ -1,0 +1,10 @@
+dist
+.astro
+node_modules
+archive
+.shots
+package-lock.json
+playwright-report
+test-results
+public
+src/content/docs

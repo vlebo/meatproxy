@@ -1,0 +1,9 @@
+---
+import LabTool from '../../layouts/LabTool.astro';
+import Benchmark from '../../components/lab/Benchmark.vue';
+const signedIn = Astro.locals.me.authenticated;
+---
+
+<LabTool slug="human-benchmark">
+  <Benchmark client:load signedIn={signedIn} />
+</LabTool>

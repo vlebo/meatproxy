@@ -1,0 +1,7 @@
+---
+import { avatarSvg } from '../../lib/avatar';
+const { config = {}, size = 40, seed = 'meat', label = 'Biological representation' } = Astro.props;
+const svg = avatarSvg({ seed, ...config }, size, label);
+---
+
+<span class="avatar" style={`width:${size}px;height:${size}px;display:inline-block;line-height:0`} set:html={svg} />

@@ -1,0 +1,73 @@
+---
+title: Biological networking
+description: The physical and logical network layers that connect meat instances, from acoustic transport to group chat.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Meat instances do not share memory. Every byte of information that moves between two humans is serialised into language, transmitted over a lossy medium, and deserialised by a receiver with its own priorities. This page describes the layers involved.
+
+## Network model
+
+MeatProxy uses a layered model loosely aligned with the OSI model. Where the OSI model has seven layers, biological networking has seven layers and a feeling about them.
+
+| Layer | OSI equivalent | Biological implementation |
+| --- | --- | --- |
+| 7 | Application | Requests, decisions, gossip |
+| 6 | Presentation | Tone, slides, choice of font |
+| 5 | Session | A meeting, a call, a thread |
+| 4 | Transport | [Human Communication Protocol](/docs/networking/human-communication-protocol/) |
+| 3 | Network | The org chart |
+| 2 | Data link | Language |
+| 1 | Physical | Air, keyboards, cables and, in some regions, a landline |
+
+## Physical layer
+
+The physical layer carries signals between instances. Supported media:
+
+- **Acoustic.** Short range, broadcast, unencrypted. Range is reduced by headphones and increased by open-plan offices.
+- **Visual.** Facial expressions and hand gestures. High bandwidth, low precision. Not supported with camera off.
+- **Textual.** Chat, email, documents. Persistent, searchable, and frequently not read.
+- **Legacy.** Fax and landline telephony, still in use in `us-east-cubicle-1` and by `h4.legacy` instances.
+
+## Addressing
+
+Instances are addressed by name. Names are not unique and are frequently shared by several instances in the same cluster. MeatProxy resolves ambiguity using surname, team or, as a last resort, "the other one".
+
+Group addresses work like multicast. A message to a channel is delivered to every subscribed instance, read by some of them and acted on by whichever one feels most guilty.
+
+## Bandwidth and latency
+
+| Medium | Throughput | Typical latency | Notes |
+| --- | --- | --- | --- |
+| In-person conversation | Approximately 40 bits/s of meaning | Immediate | Highest fidelity; also highest interruption cost |
+| Video call | Similar, after "can you hear me?" | 2–5 seconds of setup, repeated | Degrades gracefully into audio-only |
+| Group chat | Variable | Seconds to days | Read receipts create back-pressure |
+| Email | Low | Up to 1 business day | Latency in `us-east-cubicle-1` is documented as exactly that |
+| Document comment | Low | Until the next review | Delivery is not guaranteed |
+
+<Aside type="note">
+Human-to-human bandwidth has not materially improved in recorded history. Investment has been directed instead at increasing the number of channels, which increases total traffic without increasing throughput.
+</Aside>
+
+## Packet loss
+
+Biological networking is lossy by design. Common sources of loss:
+
+- **Attention.** The receiver was reading something else.
+- **Context mismatch.** The receiver lacks the shared history to decode the message. Memory consistency between instances is eventual and highly selective.
+- **Summarisation.** Messages relayed through intermediate hops are compressed. Each hop drops detail and adds opinion. After three hops, a request may have become a different request.
+
+Retransmission is supported by repeating the message. Repeated retransmission increases the stress metric of both sender and receiver.
+
+## Network security
+
+There is no encryption at the acoustic layer. Sensitive information should not be discussed near kitchens, lifts or the `eu-west-pub-1` beer garden. Instances are known to exfiltrate data unintentionally after 21:00, when the pub region also stops persisting requirements. See [Physical security](/docs/security/physical-security/).
+
+## Related
+
+- [Human Communication Protocol](/docs/networking/human-communication-protocol/) describes the transport layer.
+- [Meeting protocol](/docs/networking/meeting-protocol/) describes the session layer, and why it blocks.
+- [Regional connectivity](/docs/networking/regional-connectivity/) covers cross-region links and time zones.

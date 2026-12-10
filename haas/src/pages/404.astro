@@ -1,0 +1,28 @@
+---
+import { url } from '~/lib/url';
+import BaseLayout from '~/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404: Human not found" description="The human responsible for this page has gone for coffee." noindex>
+  <section class="wrap grid min-h-[60vh] place-items-center py-20">
+    <div class="panel max-w-2xl">
+      <div class="hazard h-3" aria-hidden="true"></div>
+      <div class="p-8 md:p-12">
+        <p class="label">ERROR 404 // HUMAN_NOT_FOUND</p>
+        <h1 class="mt-4 text-5xl md:text-7xl">404: Human not found</h1>
+        <p class="mt-5 text-lg text-ink-2">The human responsible for this page has gone for coffee.</p>
+        <pre class="term mt-6 overflow-x-auto p-4 text-xs">$ meatctl instances describe page-owner
+error: instance not found (404: human went for coffee)
+hint: estimated return time is "five minutes", historically 40</pre>
+        <div class="mt-8 flex flex-wrap gap-4">
+          <a href={url('/')} class="btn btn-primary">
+            Return to civilization
+          </a>
+          <a href={url('/status')} class="btn">
+            Check infrastructure status
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,121 @@
+---
+title: Instance lifecycle
+description: The eleven states of a meat instance, the actions that move between them and the automatic transitions driven by simulated time.
+sidebar:
+  order: 3
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Every meat instance is governed by a finite state machine. This page documents it exactly as the console simulation implements it. The state machine is deterministic for operator actions and partly random for automatic transitions, which is also how most people describe their week.
+
+## States
+
+| State | Label | Active | Productivity factor | Description |
+| --- | --- | --- | --- | --- |
+| `provisioning` | Provisioning | Yes | 0 | Being brought into service. Lasts 2 ticks |
+| `running` | Running | Yes | 1.0 | Processing workloads |
+| `procrastinating` | Procrastinating | Yes | 0.1 | Researching an unrelated topic |
+| `awaiting_coffee` | Awaiting coffee | Yes | 0.3 | Caffeine below 10, blocked on refuel |
+| `meeting` | In a meeting | Yes | 0.17 | Synchronous blocking operation. Lasts 6 ticks |
+| `lunch` | On lunch | Yes | 0 | Maintenance window. Lasts 3 ticks |
+| `sleeping` | Sleeping | Yes | 0 | Scheduled maintenance until energy reaches 100 |
+| `leave` | On annual leave | Yes | 0 | Out of office. Lasts 24 ticks |
+| `burned_out` | Burned out | Yes | 0 | Thermal throttling, fully engaged |
+| `resigned` | Resigned | No | 0 | Unexpected instance termination. Terminal |
+| `decommissioned` | Decommissioned | No | 0 | End of life. Terminal |
+
+**Active** instances count toward [service limits](/docs/reference/service-limits/), accrue simulated cost and receive metric updates each tick. `resigned` and `decommissioned` instances are inactive and remain only as history.
+
+The productivity factor multiplies the instance's base productivity. A meeting factor of 0.17 is the source of the log message `productivity reduced by 83%`.
+
+## Actions
+
+| Action | Label | Valid from | Result |
+| --- | --- | --- | --- |
+| `coffee` | Refuel with coffee | `running`, `procrastinating`, `awaiting_coffee` | `running` |
+| | | `meeting`, `burned_out` | unchanged |
+| `feed` | Feed | `running`, `procrastinating`, `awaiting_coffee` | `lunch` |
+| | | `meeting`, `burned_out` | unchanged (snack) |
+| `assign` | Assign workload | `running`, `procrastinating` | `running` |
+| | | `awaiting_coffee` | unchanged |
+| `meeting` | Schedule meeting | `running`, `procrastinating`, `awaiting_coffee`, `lunch` | `meeting` |
+| `cancelMeeting` | Cancel meeting | `meeting` | `running` |
+| `sleep` | Put to sleep | `running`, `procrastinating`, `awaiting_coffee`, `burned_out`, `meeting`, `lunch` | `sleeping` |
+| `wake` | Wake | `sleeping` | `running` |
+| `reboot` | Reboot | `running`, `procrastinating`, `awaiting_coffee`, `burned_out`, `sleeping`, `meeting`, `lunch` | `provisioning` |
+| `holiday` | Send on holiday | `running`, `procrastinating`, `awaiting_coffee`, `burned_out`, `sleeping` | `leave` |
+| `recall` | Recall from holiday | `leave` | `running` |
+| `decommission` | Decommission | Every state except `decommissioned` | `decommissioned` |
+
+An action from any other state is rejected with a message such as `Cannot wake an instance that is in a meeting.` Some actions have additional preconditions:
+
+- `coffee` fails on instances configured caffeine-free.
+- `meeting` fails on instances with meetings disabled: `Meetings are disabled for this instance. Meeting Protection™ is working.`
+
+<Aside type="note">
+You can schedule a meeting during lunch. The state machine allows it because calendars allow it. Neither is a recommendation.
+</Aside>
+
+### Action side effects
+
+| Action | Effect on metrics |
+| --- | --- |
+| `coffee` | Caffeine +35, motivation +5, stress +4. On `h3.memory`, caffeine +10 only, with a `418` warning |
+| `feed` | Hunger -60, energy +10 |
+| `assign` | Workload +30, stress +6, motivation -2. Above 80 workload, thermal throttling engages |
+| `meeting` | Motivation -4 × meetings attended today. Meeting counter +1 |
+| `cancelMeeting` | Motivation +8. `Morale improved.` |
+| `wake` | Resets the daily meeting counter. If energy is below 40, stress +10 |
+| `reboot` | Workload cleared, stress × 0.7, 2-tick provisioning timer |
+| `holiday` | 24-tick timer |
+| `recall` | Stress +20, motivation -15. `Human will remember this.` |
+| `decommission` | Workload cleared. Farewell cake served |
+
+## Automatic transitions
+
+Each tick, active instances may change state without operator input:
+
+| From | To | Condition |
+| --- | --- | --- |
+| `provisioning` | `running` | Provisioning timer elapses |
+| `meeting` | `running` | Meeting ends |
+| `lunch` | `running` | Lunch ends |
+| `leave` | `running` | Holiday ends. `2,413 unread emails.` |
+| `sleeping` | `running` | Energy fully restored |
+| `running` | `awaiting_coffee` | Caffeine below 10 and caffeine enabled |
+| `running` | `procrastinating` | Motivation below 30, with 25% probability per tick |
+| `procrastinating` | `running` | Motivation at least 30, with 30% probability per tick |
+| `running` | `burned_out` | Stress at or above 95 |
+| `burned_out` | `resigned` | Stress at or above 90, with 8% probability per tick |
+
+Checks on a running instance are evaluated in order: burnout first, then caffeine, then procrastination. An instance that is both exhausted and out of coffee is reported as burned out, which is the more honest status.
+
+## Diagram
+
+```text
+                  +--------------+
+   provision ---> | provisioning | <------------- reboot (most states)
+                  +------+-------+
+                         | timer
+                         v
+ +-----------------+  +---------+  +-----------------+
+ | procrastinating |<-| running |->| awaiting_coffee |
+ +-----------------+  +----+----+  +-----------------+
+                           |  ^
+     meeting / feed / sleep / holiday, and back on timer or action
+                           v  |
+         meeting   lunch   sleeping   leave
+                           |
+                           | stress >= 95
+                           v
+                      burned_out --(8%/tick)--> resigned
+
+ decommission: any state except decommissioned ---> decommissioned
+```
+
+## Terminal states
+
+`resigned` and `decommissioned` are terminal. A resigned instance cannot be woken, recalled or rebooted. It can still be decommissioned, which removes it from the books and produces the same cake.
+
+To replace a terminated instance in a cluster, do nothing: the cluster reconciler provisions a replacement automatically. See [Meat clusters](/docs/clusters/meat-clusters/).

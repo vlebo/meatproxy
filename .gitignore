@@ -1,0 +1,8 @@
+# Each app has its own .gitignore (haas/, frontend/, backend/); these apply everywhere.
+node_modules/
+.env
+.env.*
+!.env.example
+.DS_Store
+# Local AI-assistant session memory: private, never published or shipped in images.
+.claude/

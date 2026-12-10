@@ -1,0 +1,72 @@
+---
+title: Bare Meat
+description: Dedicated, single-tenant meat instances with no virtualization layer, for workloads that need a human's full attention.
+sidebar:
+  order: 8
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+**Bare Meat** is a dedicated, single-tenant deployment model. A Bare Meat instance is assigned to one customer and one workload stream. It is not shared between projects, borrowed by another team "for a couple of days" or quietly added to a second steering committee.
+
+MeatProxy's tagline for this tier is *Bare meat. No virtualization.* All MeatProxy instances run without a hypervisor; Bare Meat additionally removes the scheduler's ability to share them.
+
+## When to use Bare Meat
+
+- Regulated workloads where the instance must not hold context from other customers.
+- Deep work that is sensitive to context switching, such as system design or anything involving `h4.legacy` mainframes.
+- Workloads with strict audit requirements, where "who touched this" must have exactly one answer.
+- Situations where you want somebody to own the problem and cannot tolerate the phrase "that's not really my area".
+
+## Pricing
+
+Bare Meat uses the **Dedicated Bare Meat** pricing model, with a multiplier of **1.5** on the hourly price.
+
+| Type | On-demand per hour | Dedicated per hour |
+| --- | --- | --- |
+| `h2.standard` | $24.99 | $37.49 |
+| `h3.compute` | $99.99 | $149.99 |
+| `h3.devops` | $149.99 | $224.99 |
+| `h4.legacy` | $499.99 | $749.99 |
+
+Regional multipliers apply on top. A dedicated `h3.devops` in `us-west-garage-1` (multiplier 2.5) costs $562.46 per hour, which is roughly what the garage charges anyway.
+
+<Aside type="note">
+The Dedicated model's description reads: *a dedicated human with no other workloads, except email, Slack and meetings.* These exceptions are part of the base operating system and cannot be removed by the dedication. The Meeting Protection™ add-on at $499 per instance per month addresses the third one.
+</Aside>
+
+## Isolation guarantees
+
+| Guarantee | Shared (on-demand) | Bare Meat |
+| --- | --- | --- |
+| One customer per instance | No | Yes |
+| One project per instance | Best effort | Yes |
+| Protected from ad hoc "quick questions" | No | Best effort |
+| Excluded from other teams' meetings | No | Best effort |
+| Excluded from all-hands meetings | No | No |
+| Noisy neighbours | Open-plan dependent | Open-plan dependent |
+
+Physical noisy neighbours are governed by the region, not the deployment model. Bare Meat instances in `home-office-1` may still experience dogs, children and washing machines. See [Physical security](/docs/security/physical-security/).
+
+## Configuration recommendations
+
+For maximum isolation, provision with:
+
+```json
+{
+  "instance_type": "h3.compute",
+  "region": "eu-central-office-1",
+  "name": "dedicated-architect-of-one-thing",
+  "meetings_enabled": false,
+  "remote_work": true,
+  "motivation_source": "passion"
+}
+```
+
+Disabling meetings causes any attempt to schedule one to fail with `Meetings are disabled for this instance. Meeting Protection™ is working.` Enabling remote work moves the instance to the edge, reducing physical interruptions and increasing the number of times it is asked whether it is on mute.
+
+## Limitations
+
+- Bare Meat does not change the instance's lifecycle. Dedicated instances still sleep, eat, take leave and may resign.
+- Dedicated instances are not exempt from [management overhead](/docs/clusters/management-overhead/) if placed in a cluster. Dedication protects the instance from other customers, not from its colleagues.
+- There is no "Bare Meat for management" option. Management-optimized instances are, by design, never dedicated to a single workload.

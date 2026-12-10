@@ -1,0 +1,143 @@
+---
+title: Regions
+description: All nine MeatProxy regions, with availability zones, price multipliers, operating hours, coffee and known limitations.
+sidebar:
+  order: 1
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+MeatProxy operates in nine regions. Eight are provisionable; `moon-1` is planned. Region data is also available from `GET /api/v1/regions` and in the terminal with the `regions` command.
+
+## Summary
+
+| Region | Name | Status | Zones | Price multiplier |
+| --- | --- | --- | --- | --- |
+| `eu-west-pub-1` | European Pub | <Badge text="available" variant="success" /> | 3 | 1.0 |
+| `eu-central-office-1` | Central European Office | <Badge text="available" variant="success" /> | 3 | 1.1 |
+| `eu-south-beach-1` | Mediterranean Beach | <Badge text="seasonal" variant="caution" /> | 2 | 0.9 |
+| `us-east-cubicle-1` | North American Cubicle | <Badge text="available" variant="success" /> | 4 | 1.2 |
+| `us-west-garage-1` | Silicon Valley Garage | <Badge text="available" variant="success" /> | 1 | 2.5 |
+| `ap-south-coffee-1` | Asia Pacific Coffee Shop | <Badge text="available" variant="success" /> | 2 | 0.8 |
+| `ap-northeast-office-1` | Pacific Office | <Badge text="available" variant="success" /> | 3 | 1.3 |
+| `home-office-1` | Distributed Home Office | <Badge text="available" variant="success" /> | 3 | 0.95 |
+| `moon-1` | Moon | <Badge text="planned" variant="danger" /> | 0 | 50 |
+
+The price multiplier is applied to the hourly price of every instance in the region. See [Pricing](/docs/reference/pricing/).
+
+## Region details
+
+### eu-west-pub-1: European Pub
+
+A pub, Western Europe. The default region for the terminal and the API.
+
+- **Zones:** `eu-west-pub-1a` (bar), `eu-west-pub-1b` (beer garden), `eu-west-pub-1c` (quiz night)
+- **Operating hours:** 11:00–23:00 local, extended on match days
+- **Coffee:** Available. Usually ignored.
+- **Latency:** 2–5 min (one more round)
+- **Productivity:** High at 17:00, declining linearly thereafter
+- **Limitations:** Requirements gathered after 21:00 are not persisted. Throughput drops sharply during televised sporting events.
+
+### eu-central-office-1: Central European Office
+
+Open-plan office, Central Europe.
+
+- **Zones:** `eu-central-office-1a`, `eu-central-office-1b`, `eu-central-office-1c` (kitchen)
+- **Operating hours:** 08:00–16:30, strictly
+- **Coffee:** Industrial-grade. Filtered.
+- **Latency:** Low, provided requests are submitted in triplicate
+- **Productivity:** Consistent
+- **Limitations:** Instances terminate workloads at 16:30 regardless of state. All requests must include the correct form number.
+
+### eu-south-beach-1: Mediterranean Beach
+
+Coastline, Southern Europe. Status `seasonal`: provisionable, with capacity approximately May to September.
+
+- **Zones:** `eu-south-beach-1a` (umbrella), `eu-south-beach-1b` (sunbed)
+- **Coffee:** Espresso, small, frequent
+- **Latency and productivity:** Weather dependent
+- **Limitations:** Instances may become unavailable when the weather is particularly nice. The weather is usually particularly nice. Sand in the keyboard is treated as a hardware fault.
+
+### us-east-cubicle-1: North American Cubicle
+
+Cubicle farm, East Coast. The oldest region and the one with the most zones.
+
+- **Zones:** `us-east-cubicle-1a` to `us-east-cubicle-1d`
+- **Operating hours:** 09:00–17:00, emails until 23:00
+- **Coffee:** Drip. Bottomless. Lukewarm.
+- **Latency:** 1 business day
+- **Productivity:** Moderate, with periodic synergy
+- **Limitations:** Some instances still run legacy fax interfaces. Printer availability is not covered by any SLA.
+
+### us-west-garage-1: Silicon Valley Garage
+
+A garage, Northern California. The most expensive provisionable region.
+
+- **Zones:** `us-west-garage-1a` (workbench)
+- **Operating hours:** Always. Nobody knows when they sleep.
+- **Coffee:** Cold brew on tap
+- **Latency:** Very low, until the pitch meeting
+- **Productivity:** Disruptive
+- **Limitations:** Every instance believes it is a founder. Workloads may pivot without notice. Single availability zone. The garage.
+
+<Aside type="caution">
+`us-west-garage-1` has one availability zone. Any workload that requires zone redundancy needs a second region.
+</Aside>
+
+### ap-south-coffee-1: Asia Pacific Coffee Shop
+
+Café with reliable Wi-Fi, South Asia. The cheapest region.
+
+- **Zones:** `ap-south-coffee-1a` (window seat), `ap-south-coffee-1b` (near socket)
+- **Operating hours:** 07:00–22:00
+- **Coffee:** Abundant. It is the region.
+- **Latency:** Low, unless the Wi-Fi password changed
+- **Productivity:** High while the battery lasts
+- **Limitations:** Capacity is bounded by the number of power sockets. Instances must purchase one beverage per two hours of compute.
+
+### ap-northeast-office-1: Pacific Office
+
+High-rise office, Northeast Asia.
+
+- **Zones:** `ap-northeast-office-1a`, `ap-northeast-office-1b`, `ap-northeast-office-1c`
+- **Operating hours:** 09:00 until the manager leaves
+- **Coffee:** Canned, from a vending machine, excellent
+- **Latency and productivity:** Very low; very high
+- **Limitations:** Instances do not leave before their control plane does. Thermal throttling is under-reported.
+
+### home-office-1: Distributed Home Office
+
+Kitchen tables, globally. The edge region.
+
+- **Zones:** `home-office-1a` (kitchen), `home-office-1b` (spare room), `home-office-1c` (bed, camera off)
+- **Operating hours:** Flexible
+- **Coffee:** Self-managed
+- **Latency:** Low, but status shows "away" after 5 minutes
+- **Productivity:** High, unobserved
+- **Limitations:** Background noise may include dogs, children and washing machines. Instances may appear to be working while actually being on mute. Lower body attire is undefined.
+
+### moon-1: Moon
+
+The Moon. Planned.
+
+- **Zones:** none
+- **Operating hours:** Coming eventually
+- **Coffee:** None. Boils at low pressure.
+- **Latency:** 1.3 light-seconds
+- **Price multiplier:** 50
+- **Limitations:** No breathable atmosphere. Provisioning unavailable. Lunch delivery not supported.
+
+Every provisioning request in `moon-1` is rejected: `403 Forbidden` from the API, and an error message in the console and terminal. Clusters cannot be created there either.
+
+## Choosing a region
+
+| If you need | Consider |
+| --- | --- |
+| Lowest cost | `ap-south-coffee-1` (0.8) |
+| Predictable hours | `eu-central-office-1` |
+| Legacy and mainframe types | `us-east-cubicle-1` or `eu-central-office-1` |
+| Speed at any cost | `us-west-garage-1` (2.5) |
+| Remote-first | `home-office-1` (0.95) |
+| Zone redundancy | `us-east-cubicle-1` (4 zones) |
+
+See [Instance families](/docs/human-compute/instance-families/) for which types are offered in each region.

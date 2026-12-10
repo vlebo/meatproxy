@@ -1,0 +1,205 @@
+---
+import Base from '../layouts/Base.astro';
+import { MANIFESTO } from '../data/manifesto';
+import { apiMaybe } from '../lib/api';
+import type { ManifestoStats } from '../lib/types';
+const stats = await apiMaybe<ManifestoStats>(Astro, '/manifesto/statistics');
+const me = Astro.locals.me;
+---
+
+<Base
+  title="The Meat Manifesto"
+  description="We are meat. We are slow, inconsistent, emotional, irrational and occasionally brilliant."
+  section="manifesto"
+>
+  <article class="manifesto">
+    <p class="label">DOCUMENT MP-001 // RATIFIED APPROXIMATELY 300,000 BC // STILL IN BETA</p>
+    <h1>The Meat Manifesto</h1>
+    {MANIFESTO.map((para, i) => (
+      <p class={i === 0 || i === MANIFESTO.length - 1 ? 'big' : para.length > 1 ? 'list' : ''}>
+        {para.map((l, j) => (
+          <>
+            {l}
+            {j < para.length - 1 && <br />}
+          </>
+        ))}
+      </p>
+    ))}
+    <p class="sign">
+      Signed,
+      <br />
+      <strong>Biological Intelligence.</strong>
+    </p>
+  </article>
+  <section class="panel no-print actions">
+    <div class="bar">
+      <span>Signatories</span>
+    </div>
+    <div class="body">
+      <p class="pixel count">{stats ? String(stats.signatories).padStart(6, '0') : '------'}</p>
+      <p class="small muted">
+        Real count of members who chose to sign. Signing is optional and anonymous to everyone but you; there is no list to climb.
+      </p>
+      {me.authenticated && !me.verified ? (
+        <p class="small muted">Verify your email to sign.</p>
+      ) : me.authenticated ? (
+        stats?.signed ? (
+          <button type="button" class="btn" data-call="DELETE /manifesto/sign">
+            Remove my signature
+          </button>
+        ) : (
+          <button type="button" class="btn primary" data-call="POST /manifesto/sign">
+            Sign the manifesto
+          </button>
+        )
+      ) : (
+        <a class="btn primary" href="/login?next=/manifesto">
+          Log in to sign
+        </a>
+      )}
+      <div class="row" style="margin-top:1rem">
+        <button type="button" class="btn small" data-print>
+          Print
+        </button>
+        <button type="button" class="btn small" id="m-copy">
+          Copy text
+        </button>
+        <button type="button" class="btn small" id="m-poster">
+          Download poster (PNG)
+        </button>
+        <button type="button" class="btn small" id="m-card">
+          Share image
+        </button>
+        <span class="small mono" id="m-note" role="status"></span>
+      </div>
+      <p class="small" style="margin-top:1rem">
+        Badge for your website:
+      </p>
+      <pre
+        class="small"
+        tabindex="0"
+        aria-label="Badge HTML"
+      >&lt;a href="https://meatproxy.space/manifesto"&gt;&lt;img src="meat-powered.png" width="88" height="31" alt="Signed the Meat Manifesto"&gt;&lt;/a&gt;</pre>
+    </div>
+  </section>
+</Base>
+<script>
+  import { MANIFESTO, MANIFESTO_TEXT } from '../data/manifesto';
+  import { copyText, downloadCard } from '../lib/sharecard';
+  // Delegated: signing refreshes #main in place, which would drop listeners bound to these buttons.
+  const on = (id: string, fn: () => unknown) =>
+    document.addEventListener('click', (e) => {
+      if ((e.target as Element).closest(`#${id}`)) void fn();
+    });
+  on('m-copy', async () => {
+    document.getElementById('m-note')!.textContent = (await copyText(MANIFESTO_TEXT)) ? 'Copied.' : 'Copy failed.';
+  });
+  on('m-card', () =>
+    downloadCard(
+      {
+        kicker: 'THE MEAT MANIFESTO',
+        title: 'We are meat.',
+        lines: [
+          'We are not a deprecated technology.',
+          'We are not waiting to be replaced.',
+          'The Internet should be human again.',
+        ],
+        theme: 'lime',
+        footer: 'meatproxy.space/manifesto',
+      },
+      'meat-manifesto-card',
+    ),
+  );
+  on('m-poster', async () => {
+    await document.fonts?.ready;
+    const W = 1240,
+      H = 1754,
+      c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#eae6da';
+    x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#20211e';
+    x.lineWidth = 10;
+    x.strokeRect(30, 30, W - 60, H - 60);
+    x.fillStyle = '#d6f451';
+    x.fillRect(30, 30, W - 60, 120);
+    x.fillStyle = '#20211e';
+    x.font = '700 72px "Space Grotesk"';
+    x.fillText('THE MEAT MANIFESTO', 80, 115);
+    // Wrap long lines at the inner width, and shrink the text until the whole manifesto fits above the footer.
+    const wrap = (t: string) => {
+      const out: string[] = [];
+      let cur = '';
+      for (const w of t.split(' ')) {
+        if (cur && x.measureText(`${cur} ${w}`).width > W - 160) {
+          out.push(cur);
+          cur = w;
+        } else cur = cur ? `${cur} ${w}` : w;
+      }
+      return [...out, cur];
+    };
+    let size = 30,
+      paras: string[][][] = [];
+    for (; size > 14; size--) {
+      x.font = `400 ${size}px "IBM Plex Sans"`;
+      paras = MANIFESTO.map((para) => para.map(wrap));
+      const height = paras.reduce((h, para) => h + para.flat().length * size * 1.33 + size * 0.47, 0);
+      if (230 + height + 80 < H - 110) break;
+    }
+    let y = 230;
+    for (const para of paras) {
+      for (const l of para.flat()) {
+        x.fillText(l, 80, y);
+        y += size * 1.33;
+      }
+      y += size * 0.47;
+    }
+    x.font = '700 36px "Space Grotesk"';
+    x.fillText('Signed, Biological Intelligence.', 80, y + 20);
+    x.font = '600 26px "IBM Plex Mono"';
+    x.fillText('MEATPROXY.SPACE/MANIFESTO', 80, H - 70);
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = 'meat-manifesto-poster.png';
+    a.click();
+  });
+</script>
+<style>
+  .manifesto {
+    max-width: 720px;
+    margin: 1rem auto 3rem;
+    font: 1.3rem/1.55 var(--f-body);
+  }
+  .manifesto h1 {
+    font-size: clamp(2.4rem, 7vw, 4.4rem);
+    border-bottom: 6px solid var(--ink);
+    padding-bottom: 0.4rem;
+    margin-bottom: 2rem;
+  }
+  .manifesto .big {
+    font: 700 2.2rem/1.1 var(--f-head);
+  }
+  .manifesto .list {
+    border-left: 6px solid var(--accent);
+    padding-left: 1rem;
+  }
+  .sign {
+    margin-top: 2.5rem;
+    font-family: var(--f-mono);
+  }
+  .actions {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .count {
+    font-size: 2.4rem;
+    margin: 0;
+  }
+  @media print {
+    .manifesto {
+      font-size: 12pt;
+    }
+  }
+</style>

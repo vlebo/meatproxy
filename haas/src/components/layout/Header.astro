@@ -1,0 +1,149 @@
+---
+import { BASE, url } from '~/lib/url';
+import { Menu, Moon, Sun, ChevronDown } from 'lucide-vue-next';
+import Logo from '~/components/ui/Logo.astro';
+import { nav, site } from '~/data/site';
+
+const path = Astro.url.pathname;
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href.replace(/\/$/, '')));
+---
+
+<header class="sticky top-0 z-40 border-b-2 border-line bg-bg/95 backdrop-blur-sm">
+  <div class="wrap flex h-16 items-center gap-4">
+    <a href={url('/')} class="flex-none" aria-label="MeatProxy home">
+      <Logo />
+    </a>
+    {BASE && (
+      <a
+        href="/"
+        class="hidden flex-none font-mono text-xs text-ink-2 hover:text-ink sm:inline"
+        title="Back to the Meatspace community"
+      >
+        ← Meatspace
+      </a>
+    )}
+
+    <nav aria-label="Main" class="ml-4 hidden flex-1 lg:block">
+      <ul class="flex items-center gap-1 font-mono text-[0.8rem] uppercase tracking-wide">
+        {nav.map((item) =>
+          item.children ? (
+            <li class="relative">
+              <details class="nav-dd group">
+                <summary
+                  class:list={[
+                    'flex cursor-pointer list-none items-center gap-1 px-2.5 py-2 hover:bg-surface',
+                    item.children.some((c) => isCurrent(c.href)) && 'underline decoration-2 underline-offset-4',
+                  ]}
+                >
+                  {item.label}
+                  <ChevronDown class="h-3.5 w-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
+                </summary>
+                <ul class="panel absolute left-0 top-full mt-1 w-72 p-1 normal-case tracking-normal shadow-[4px_4px_0_var(--mp-border)]">
+                  {item.children.map((c) => (
+                    <li>
+                      <a href={c.href} class="block px-3 py-2 hover:bg-accent hover:text-on-accent">
+                        <span class="font-mono text-sm font-medium">{c.label}</span>
+                        {c.desc && <span class="block font-sans text-xs opacity-75">{c.desc}</span>}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          ) : (
+            <li>
+              <a
+                href={item.href}
+                class:list={[
+                  'block px-2.5 py-2 hover:bg-surface',
+                  isCurrent(item.href) && 'underline decoration-2 underline-offset-4',
+                ]}
+                aria-current={isCurrent(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            </li>
+          ),
+        )}
+      </ul>
+    </nav>
+
+    <div class="ml-auto flex items-center gap-2">
+      {site.github && (
+        <a href={site.github} class="btn btn-sm hidden !shadow-none sm:inline-flex" rel="noopener">
+          GitHub
+        </a>
+      )}
+      <button
+        type="button"
+        id="theme-toggle"
+        class="btn btn-sm !shadow-none"
+        aria-label="Toggle Night Shift Mode"
+        title="Enable night shift. Productivity not guaranteed."
+      >
+        <Moon class="h-4 w-4 dark:hidden" aria-hidden="true" />
+        <Sun class="hidden h-4 w-4 dark:block" aria-hidden="true" />
+      </button>
+      <a href={url('/console#provision')} class="btn btn-primary btn-sm hidden !min-h-9 sm:inline-flex">
+        Provision Meat
+      </a>
+      <button
+        type="button"
+        id="nav-toggle"
+        class="btn btn-sm !shadow-none lg:hidden"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Open menu"
+      >
+        <Menu class="h-4 w-4" aria-hidden="true" />
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" aria-label="Mobile" class="hidden border-t-2 border-line bg-bg lg:hidden">
+    <ul class="wrap grid gap-x-6 py-4 font-mono text-sm sm:grid-cols-2">
+      {nav
+        .flatMap((item) => (item.children ? item.children.map((c) => ({ ...c, group: item.label })) : [{ ...item, group: '' }]))
+        .map((l) => (
+          <li class="border-b border-line/30">
+            <a href={l.href} class="flex justify-between py-3">
+              <span>{l.label}</span>
+              {l.group && <span class="label">{l.group}</span>}
+            </a>
+          </li>
+        ))}
+      <li class="pt-4 sm:col-span-2">
+        <a href={url('/console#provision')} class="btn btn-primary w-full">
+          Provision Meat
+        </a>
+      </li>
+    </ul>
+  </nav>
+</header>
+
+<script>
+  const root = document.documentElement;
+  document.getElementById('theme-toggle')?.addEventListener('click', () => {
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('starlight-theme', next);
+    } catch {}
+  });
+
+  const btn = document.getElementById('nav-toggle');
+  const panel = document.getElementById('mobile-nav');
+  btn?.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    panel?.classList.toggle('hidden', !open);
+  });
+
+  // close dropdowns on outside click / Escape
+  const dds = [...document.querySelectorAll<HTMLDetailsElement>('details.nav-dd')];
+  document.addEventListener('click', (e) => dds.forEach((d) => !d.contains(e.target as Node) && d.removeAttribute('open')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') dds.forEach((d) => d.removeAttribute('open'));
+  });
+</script>

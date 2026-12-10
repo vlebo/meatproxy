@@ -1,0 +1,120 @@
+---
+import Settings from '../../layouts/Settings.astro';
+import AvatarField from '../../components/profiles/AvatarField.vue';
+import { api } from '../../lib/api';
+import type { Profile } from '../../lib/types';
+import { HUMAN_CLASSES } from '../../data/site';
+const me = Astro.locals.me as Extract<App.Locals['me'], { authenticated: true }>;
+const p = await api<Profile>(Astro, `/meat/${me.username}`);
+type TextField = { [K in keyof Profile]-?: Profile[K] extends string | null ? K : never }[keyof Profile]; // the profile's free-text fields
+const text = (name: TextField, label: string, max: number, hint = '') => ({ name, label, max, hint, value: p[name] ?? '' });
+const fields = [
+  text('display_name', 'Display name', 48),
+  text('bio', 'Short biography', 280),
+  text('firmware', 'Fictional firmware', 48, 'e.g. AnxietyOS 4.2 LTS'),
+  text('motivation', 'Motivation source', 64, 'e.g. Mortgage'),
+  text('vulnerabilities', 'Known vulnerabilities', 120),
+  text('abilities', 'Special abilities', 120),
+  text('favourite_excuse', 'Favourite excuse', 160),
+  text('favourite_tech', 'Favourite technology', 64),
+  text('current_status', 'Current status', 80, 'e.g. Avoiding meetings'),
+  text('signature', 'Forum signature', 160),
+  text('region', 'Broad region (self-declared)', 48, 'e.g. Earth, Europe, The Internet. Never precise.'),
+];
+---
+
+<Settings title="Profile / Meat ID">
+  <form method="post" data-api="/me/profile" data-method="PATCH" data-success="Biological configuration saved." class="panel">
+    <div class="body">
+      <p class="small muted">
+        Everything here is optional and public on <a href={`/meat/${me.username}`}>your Meat ID</a>. Leave a field empty to clear
+        it. Humorous fields are self-declared entertainment.
+      </p>
+      <fieldset id="avatar">
+        <legend>Biological representation</legend>
+        <AvatarField client:load initial={{ seed: me.username, ...p.avatar }} />
+      </fieldset>
+      <fieldset id="class">
+        <legend>Human class</legend>
+        <div class="field">
+          <label for="pf-class">Class</label>
+          <input
+            id="pf-class"
+            name="human_class"
+            list="pf-classes"
+            maxlength="48"
+            value={p.human_class ?? ''}
+            data-nullable
+            placeholder="Unclassified"
+          />
+          <datalist id="pf-classes">
+            {HUMAN_CLASSES.map((c) => (
+              <option value={c} />
+            ))}
+          </datalist>
+          <span class="hint">
+            Pick one or type your own (48 characters). Custom classes are visible to everyone and can be reported.
+          </span>
+        </div>
+      </fieldset>
+      <div class="cols">
+        {fields.map((f) => (
+          <div class="field">
+            <label for={`pf-${f.name}`}>{f.label}</label>
+            <input id={`pf-${f.name}`} name={f.name} value={f.value} maxlength={f.max} data-nullable />
+            {f.hint && <span class="hint">{f.hint}</span>}
+          </div>
+        ))}
+      </div>
+      <div class="field">
+        <label for="pf-about">About me</label>
+        <textarea id="pf-about" name="about" maxlength="4000" rows="6" data-nullable>{p.about ?? ''}</textarea>
+      </div>
+      <div class="field">
+        <label for="pf-int">Interests (comma separated, max 12)</label>
+        <input id="pf-int" name="interests" data-type="list" value={p.interests.join(', ')} />
+      </div>
+      <div class="field">
+        <label for="pf-links">
+          Links (max 6, one per line: <code>Label | https://…</code>)
+        </label>
+        <textarea
+          id="pf-links"
+          name="links"
+          data-type="links"
+          rows="3"
+        >{p.links.map((l) => `${l.label} | ${l.url}`).join('\n')}</textarea>
+      </div>
+      <div class="field">
+        <label for="pf-web">Personal website</label>
+        <input id="pf-web" name="website" type="url" value={p.website ?? ''} data-nullable />
+      </div>
+      <fieldset>
+        <legend>Self-declared badges</legend>
+        <label class="check">
+          <input type="checkbox" class="sb" value="caffeine-dependent" checked={p.self_badges.includes('caffeine-dependent')} />{' '}
+          Caffeine Dependent
+        </label>
+        <label class="check">
+          <input type="checkbox" class="sb" value="free-range-meat" checked={p.self_badges.includes('free-range-meat')} /> Free
+          Range Meat
+        </label>
+        <input type="hidden" name="self_badges" data-type="json" id="sb-out" value={JSON.stringify(p.self_badges)} />
+      </fieldset>
+      <input type="hidden" name="onboarded" data-type="bool" value="true" />
+      <p class="form-error" data-error role="alert"></p>
+      <p class="form-ok" data-ok role="status"></p>
+      <button class="btn primary" type="submit">
+        Save configuration
+      </button>
+    </div>
+  </form>
+</Settings>
+<script>
+  const out = document.getElementById('sb-out') as HTMLInputElement;
+  document.querySelectorAll<HTMLInputElement>('.sb').forEach((c) =>
+    c.addEventListener('change', () => {
+      out.value = JSON.stringify([...document.querySelectorAll<HTMLInputElement>('.sb:checked')].map((x) => x.value));
+    }),
+  );
+</script>

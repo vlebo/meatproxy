@@ -1,0 +1,98 @@
+---
+import Narrow from '../layouts/Narrow.astro';
+import { cachedPublic } from '../lib/api';
+import type { SiteConfig } from '../lib/types';
+if (Astro.locals.me.authenticated) return Astro.redirect('/welcome');
+const site = await cachedPublic<SiteConfig>('/site', 10_000);
+const open = site ? site.registration_enabled : true;
+---
+
+<Narrow title="Join the Network" kicker="Biological identity allocation" heading="Become a biological node.">
+  <p>A username, a password and an email to verify. That's the whole form.</p>
+  {open ? (
+    <form
+      method="post"
+      data-api="/auth/register"
+      data-method="POST"
+      data-redirect="/welcome?joined=1"
+      data-busy="Allocating biological identity..."
+    >
+      <div class="field">
+        <label for="j-u">Username</label>
+        <input
+          id="j-u"
+          name="username"
+          type="text"
+          required
+          minlength="3"
+          maxlength="24"
+          pattern="[A-Za-z0-9_\-]{3,24}"
+          autocomplete="username"
+          aria-describedby="j-u-h"
+        />
+        <span id="j-u-h" class="hint">
+          3–24 characters: letters, numbers, underscore or hyphen. Public.
+        </span>
+      </div>
+      <div class="field">
+        <label for="j-e">Email</label>
+        <input id="j-e" name="email" type="email" required autocomplete="email" aria-describedby="j-e-h" />
+        <span id="j-e-h" class="hint">
+          Used for verification and password resets. Never shown publicly.
+        </span>
+      </div>
+      <div class="field">
+        <label for="j-p">Password</label>
+        <input
+          id="j-p"
+          name="password"
+          type="password"
+          required
+          minlength="10"
+          maxlength="256"
+          autocomplete="new-password"
+          aria-describedby="j-p-h"
+        />
+        <span id="j-p-h" class="hint">
+          At least 10 characters. A sentence works great.
+        </span>
+      </div>
+      <div class="field">
+        <label for="j-p2">Confirm password</label>
+        <input id="j-p2" type="password" required data-skip data-confirm-of="password" autocomplete="new-password" />
+      </div>
+      <label class="check">
+        <input type="checkbox" name="accept_rules" required />{' '}
+        <span>
+          I accept the{' '}
+          <a href="/rules" target="_blank">
+            community rules
+          </a>{' '}
+          and{' '}
+          <a href="/terms" target="_blank">
+            terms
+          </a>
+          .
+        </span>
+      </label>
+      <label class="check">
+        <input type="checkbox" name="confirm_adult" required /> <span>I am 18 or older. MeatProxy is an 18+ community.</span>
+      </label>
+      <p class="form-error" data-error role="alert"></p>
+      <button class="btn primary" type="submit">
+        Join the network
+      </button>
+      <p class="small muted" style="margin-top:1rem">
+        We don't ask for your legal name, phone, birthday, location or employer. Email verification required. Unfortunately, trust
+        is not a protocol.
+      </p>
+    </form>
+  ) : (
+    <div class="empty">
+      <strong>Registration is currently closed.</strong>The Network Operators have paused new biological nodes. Try again later.
+    </div>
+  )}
+  <p class="small" style="margin-top:1rem">
+    Already a node? <a href="/login">Log in</a>.
+  </p>
+</Narrow>

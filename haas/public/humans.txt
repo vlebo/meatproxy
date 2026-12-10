@@ -1,0 +1,27 @@
+/* TEAM */
+Chief Meat Officer: Dave
+Location: Somewhere on Earth
+
+Site Reliability Human: Also Dave
+Location: home-office-1
+
+Head of Caffeine Distribution: The Other Dave
+Location: eu-west-pub-1
+
+Senior Legacy Human: (name withheld, still maintaining the mainframe)
+Location: us-east-cubicle-1
+
+/* THANKS */
+Everyone who has ever been called a "resource".
+The coffee machine on the third floor.
+Fred Brooks, for the law we keep proving.
+
+/* SITE */
+Last update: 2026
+Language: English, sarcasm
+Standards: HTML5, CSS, TypeScript
+Components: Astro, Vue, Tailwind CSS, Starlight, Lucide
+Software: Hand-written by humans, which is the point
+
+/* DISCLAIMER */
+MeatProxy is satire. No humans were provisioned in the making of this website.

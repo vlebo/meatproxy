@@ -1,0 +1,80 @@
+---
+title: MeatProxy Documentation
+description: Guides and reference for Human as a Service, the organic compute platform.
+---
+
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+MeatProxy is a cloud platform for **Human as a Service (HaaS)**. It lets you provision, schedule, scale and decommission biological compute through a console, a terminal and a REST API. Each unit of compute is a **meat instance**: a single human with one core, a nightly maintenance window and a strong position on what counts as a reasonable request.
+
+These docs cover the platform from your first provisioned human to multi-region meat clusters with autoscaling and a fully staffed control plane.
+
+<Aside type="note" title="Everything here is simulated">
+MeatProxy is satirical. No humans are provisioned, billed or harmed. The [console](/console) keeps its state in your browser, the [terminal](/terminal) operates on that same local simulation, and the [REST API](/docs/developer-tools/rest-api/) returns fictional, stateless data.
+</Aside>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Introduction" description="What Human as a Service is, and why anyone would want it." href="/docs/getting-started/introduction/" />
+  <LinkCard title="Quickstart" description="Provision a human in under five simulated minutes." href="/docs/getting-started/quickstart/" />
+  <LinkCard title="Your first human" description="A guided tour of one instance, from provisioning to farewell cake." href="/docs/getting-started/your-first-human/" />
+  <LinkCard title="Core concepts" description="Instances, clusters, regions, the control plane and the data plane." href="/docs/getting-started/core-concepts/" />
+</CardGrid>
+
+## Platform
+
+<CardGrid>
+  <Card title="Human Compute" icon="seti:config">
+    Instance families, provisioning, the lifecycle state machine, caffeine, sleep and spot capacity.
+    [Instance families](/docs/human-compute/instance-families/) ·
+    [Lifecycle](/docs/human-compute/instance-lifecycle/) ·
+    [Spot Humans](/docs/human-compute/spot-humans/)
+  </Card>
+  <Card title="Networking" icon="random">
+    How instances exchange data using speech, chat and the meeting protocol.
+    [Biological networking](/docs/networking/biological-networking/) ·
+    [Meeting protocol](/docs/networking/meeting-protocol/)
+  </Card>
+  <Card title="Clusters" icon="puzzle">
+    Group instances into meat clusters, autoscale them, and account for management overhead.
+    [Meat clusters](/docs/clusters/meat-clusters/) ·
+    [Autoscaling](/docs/clusters/autoscaling/)
+  </Card>
+  <Card title="Developer tools" icon="laptop">
+    The REST API, the browser terminal, code samples and the Terraform preview.
+    [REST API](/docs/developer-tools/rest-api/) ·
+    [meatctl](/docs/developer-tools/meatctl/) ·
+    [API reference](/docs/developer-tools/api-reference/)
+  </Card>
+  <Card title="Operations" icon="warning">
+    Monitoring, logs, incidents, disaster recovery and the full error code table.
+    [Monitoring](/docs/operations/monitoring/) ·
+    [Error codes](/docs/operations/error-codes/)
+  </Card>
+  <Card title="Security" icon="approve-check">
+    Identity, the HR Policy Engine, physical security and compliance.
+    [IAM](/docs/security/identity-and-access-management/) ·
+    [Compliance](/docs/security/compliance/)
+  </Card>
+</CardGrid>
+
+## Reference
+
+<CardGrid>
+  <LinkCard title="Regions" description="Nine regions, including one that has no atmosphere." href="/docs/reference/regions/" />
+  <LinkCard title="Pricing" description="Hourly rates, pricing models, regional multipliers and add-ons." href="/docs/reference/pricing/" />
+  <LinkCard title="Service limits" description="Quotas for instances, clusters, logs and API requests." href="/docs/reference/service-limits/" />
+  <LinkCard title="SLA" description="66.6% availability, with reasonable exclusions." href="/docs/reference/sla/" />
+  <LinkCard title="Known issues" description="Documented behaviour that will not be fixed in this release of humanity." href="/docs/reference/known-issues/" />
+</CardGrid>
+
+## Try it without reading anything
+
+Most operators skip the documentation, which makes them representative of the platform's workload. If that is you:
+
+- Open the [console](/console) and provision a few humans. Watch what they do when left alone.
+- Open the [terminal](/terminal) and type `help`.
+- Open the [API playground](/playground) and send a request to `GET /api/v1/instances`.
+
+When something behaves unexpectedly, check [Troubleshooting](/docs/operations/troubleshooting/) first. When something behaves exactly as documented and you still dislike it, check [Known issues](/docs/reference/known-issues/).

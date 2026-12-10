@@ -1,0 +1,118 @@
+---
+title: Logging
+description: The MeatProxy event log, including log levels, log types, retention and a catalog of common messages.
+sidebar:
+  order: 2
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+The console records every significant event in an append-only event log. Each entry describes something an instance did, or something that was done to it. The log is the primary source for [incident](/docs/operations/incident-management/) timelines and for settling arguments about who scheduled the meeting.
+
+## Log entry format
+
+| Field | Description |
+| --- | --- |
+| `id` | Monotonically increasing sequence number |
+| `t` | Timestamp |
+| `level` | `INFO`, `WARN` or `ERROR` |
+| `instanceId` | Instance or cluster id the event refers to |
+| `type` | Event category |
+| `msg` | Human-readable message |
+
+Rendered as text:
+
+```text
+INFO  meat-3fa1     lifecycle  meat-3fa1 provisioning (h3.devops, eu-west-pub-1)
+WARN  meat-3fa1     hr         human has requested remote work
+INFO  meat-3fa1     lifecycle  meat-3fa1 initialized
+INFO  meat-3fa1     workload   workload assigned (queue 30%)
+WARN  meat-3fa1     meeting    calendar invitation detected
+WARN  meat-3fa1     meeting    productivity reduced by 83%
+INFO  meat-3fa1     meeting    meeting completed
+WARN  meat-3fa1     meeting    follow-up meeting scheduled
+```
+
+## Log types
+
+| Type | Covers |
+| --- | --- |
+| `lifecycle` | Provisioning, initialisation, sleep, wake, reboot, decommissioning, cloning |
+| `caffeine` | Refuels, critical caffeine, tea |
+| `meeting` | Invitations, completions, cancellations, follow-ups |
+| `workload` | Assignments, throttling, procrastination |
+| `hr` | Remote work requests, leave, recall, raises, burnout, resignation |
+| `cluster` | Cluster creation, replacement, autoscaling, deletion |
+| `nutrition` | Lunch and snacks |
+
+## Retention
+
+The log keeps the most recent **500 entries**. When a new entry would exceed the limit, the oldest entries are discarded. The log is stored with the rest of the simulation in your browser's `localStorage`. It is not sent anywhere and cannot be retrieved from the API.
+
+<Aside type="caution">
+A fleet of 100 instances generates several log entries per tick. At that scale, 500 entries cover a short window. Export anything you need for a post-incident review promptly, the same way you would take notes in a meeting you expect to be asked about.
+</Aside>
+
+## Message catalog
+
+### Errors
+
+| Type | Message | Meaning |
+| --- | --- | --- |
+| `hr` | `thermal limit exceeded: instance burned out` | Stress reached 95 |
+| `hr` | `unexpected instance termination: human resigned. Exit interview scheduled.` | Resignation event. Terminal |
+
+### Warnings
+
+| Type | Message |
+| --- | --- |
+| `hr` | `human has requested remote work` |
+| `hr` | `recalled from holiday. Human will remember this.` |
+| `caffeine` | `caffeine level critical. Awaiting coffee.` |
+| `caffeine` | `418: human prefers tea. Partial refuel applied.` |
+| `workload` | `thermal throttling engaged` |
+| `meeting` | `calendar invitation detected` |
+| `meeting` | `productivity reduced by 83%` |
+| `meeting` | `follow-up meeting scheduled` |
+| `lifecycle` | `woken before maintenance completed. Instance is grumpy.` |
+| `cluster` | `autoscaling up to N. Adding more humans to a late project has made the project later.` |
+
+### Informational
+
+| Type | Message |
+| --- | --- |
+| `lifecycle` | `<id> provisioning (<type>, <region>)` |
+| `lifecycle` | `<id> initialized` |
+| `lifecycle` | `scheduled maintenance started (sleep)` |
+| `lifecycle` | `maintenance complete. Instance awake.` |
+| `lifecycle` | `reboot requested. Have you tried turning it off and on again?` |
+| `lifecycle` | `<id> decommissioned. Farewell cake served.` |
+| `lifecycle` | `configuration cloned from <id>. Personality not included.` |
+| `caffeine` | `caffeine injected` |
+| `nutrition` | `lunch maintenance window started` |
+| `nutrition` | `lunch completed. Post-lunch dip expected.` |
+| `nutrition` | `snack consumed` |
+| `workload` | `instance is researching an unrelated topic` |
+| `workload` | `instance resumed work after a short video` |
+| `meeting` | `meeting cancelled. Morale improved.` |
+| `hr` | `annual leave approved. Out-of-office reply enabled.` |
+| `hr` | `returned from holiday. 2,413 unread emails.` |
+| `hr` | `human requested a raise` |
+| `cluster` | `cluster created with N replicas` |
+| `cluster` | `replacement instance provisioned to meet desired replicas` |
+| `cluster` | `autoscaling down to N` |
+| `cluster` | `cluster deleted` |
+
+`human requested a raise` is logged at random, with a 1% chance per tick for each running instance. It is logged at `INFO` because no action is taken.
+
+## Querying the log
+
+When reviewing the log in the console, these filters are the most useful:
+
+- `level = ERROR`: every burnout and resignation, which is the shortest list you should review weekly.
+- `type = meeting`: the meeting audit trail. Compare with the productivity chart for the same window.
+- `type = hr`: the policy enforcement trail. See [HR Policy Engine](/docs/security/hr-policy-engine/).
+
+## API logs
+
+The REST API does not expose request logs to clients. It is stateless and does not record which humans you provisioned, which is the most reliable kind of privacy policy: one enforced by architecture. See the [privacy policy](/legal/privacy).

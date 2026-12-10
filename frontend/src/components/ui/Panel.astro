@@ -1,0 +1,15 @@
+---
+const { title, tone = '', right, id, as: Tag = 'section' } = Astro.props;
+---
+
+<Tag class={`panel ${tone}`} id={id} aria-label={title}>
+  {title && (
+    <div class="bar">
+      <span>{title}</span>
+      {right ? <span class="muted" set:html={right} /> : <span class="dots" aria-hidden="true" />}
+    </div>
+  )}
+  <div class="body">
+    <slot />
+  </div>
+</Tag>

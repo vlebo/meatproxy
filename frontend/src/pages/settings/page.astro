@@ -1,0 +1,184 @@
+---
+import Settings from '../../layouts/Settings.astro';
+import { api } from '../../lib/api';
+import type { Profile } from '../../lib/types';
+import { ACCENTS } from '../../data/site';
+import { PAGE_FONTS, PAGE_LAYOUTS, PAGE_THEMES, PAGE_WIDGETS } from '../../data/meatpage';
+import '../../styles/meatpage.css';
+const me = Astro.locals.me as Extract<App.Locals['me'], { authenticated: true }>;
+const { page } = await api<Profile>(Astro, `/meat/${me.username}`);
+// Switched-on widgets first, in the saved order; the switched-off ones after them.
+const widgetOrder = [...page.widgets, ...Object.keys(PAGE_WIDGETS).filter((w) => !page.widgets.includes(w))];
+---
+
+<Settings title="MeatPage">
+  <form method="post" data-api="/me/page" data-method="PUT" data-success="MeatPage saved." class="panel">
+    <div class="body stack">
+      <p class="small muted">
+        How <a href={`/meat/${me.username}`}>your page</a> looks to everyone. Presets only: no custom code, so every page stays
+        readable and safe. Your profile fields are edited under <a href="/settings/profile">Profile / Meat ID</a>.
+      </p>
+
+      <fieldset>
+        <legend>Theme</legend>
+        <div class="opts">
+          {PAGE_THEMES.map(([v, l, d]) => (
+            <label class="opt">
+              <input type="radio" name="theme" value={v} checked={page.theme === v} />
+              <span class="meatpage swatch" data-page-theme={v}>
+                <span class="panel">Aa</span>
+              </span>
+              <span>
+                <strong>{l}</strong>
+                <br />
+                <span class="small muted">{d}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <fieldset class="row accents">
+        <legend>Accent colour</legend>
+        <label class="check">
+          <input type="radio" name="accent" value="site" checked={page.accent === 'site'} /> Visitor’s own choice
+        </label>
+        {ACCENTS.map(([v, l, c]) => (
+          <label class="check">
+            <input type="radio" name="accent" value={v} checked={page.accent === v} />{' '}
+            <span class="chip" style={`background:${c}`}></span> {l}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset class="row">
+        <legend>Font</legend>
+        {PAGE_FONTS.map(([v, l]) => (
+          <label class="check">
+            <input type="radio" name="font" value={v} checked={page.font === v} /> {l}
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset>
+        <legend>Layout</legend>
+        {PAGE_LAYOUTS.map(([v, l, d]) => (
+          <label class="check">
+            <input type="radio" name="layout" value={v} checked={page.layout === v} /> <strong>{l}</strong>{' '}
+            <span class="small muted">{d}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset>
+        <legend>Widgets</legend>
+        <p class="small muted">
+          Tick what to show and use the arrows to set the order. Privacy settings still apply: activity widgets stay hidden if you
+          turned activity off, the guestbook if you closed it.
+        </p>
+        <ol class="widgets" id="widgets">
+          {widgetOrder.map((w) => (
+            <li data-w={w}>
+              <label class="check">
+                <input type="checkbox" checked={page.widgets.includes(w)} /> {PAGE_WIDGETS[w]!.label}
+                {PAGE_WIDGETS[w]!.side && <span class="small muted"> (side column)</span>}
+              </label>
+              <span class="row">
+                <button type="button" class="btn small ghost" data-move="-1" aria-label={`Move ${PAGE_WIDGETS[w]!.label} up`}>
+                  ↑
+                </button>
+                <button type="button" class="btn small ghost" data-move="1" aria-label={`Move ${PAGE_WIDGETS[w]!.label} down`}>
+                  ↓
+                </button>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <input type="hidden" name="widgets" data-type="json" id="widgets-out" value={JSON.stringify(page.widgets)} />
+      </fieldset>
+
+      <p class="form-error" data-error role="alert"></p>
+      <p class="form-ok" data-ok role="status"></p>
+      <div class="row">
+        <button class="btn primary" type="submit">
+          Save MeatPage
+        </button>
+        <a class="btn" href={`/meat/${me.username}`}>
+          View my page
+        </a>
+      </div>
+    </div>
+  </form>
+</Settings>
+<script>
+  const list = document.getElementById('widgets')!;
+  const out = document.getElementById('widgets-out') as HTMLInputElement;
+  const sync = () => {
+    out.value = JSON.stringify(
+      [...list.querySelectorAll<HTMLLIElement>('li')]
+        .filter((li) => li.querySelector('input')!.checked)
+        .map((li) => li.dataset.w),
+    );
+  };
+  list.addEventListener('change', sync);
+  list.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-move]');
+    if (!b) return;
+    const li = b.closest('li')!;
+    const to = b.dataset.move === '-1' ? li.previousElementSibling : li.nextElementSibling?.nextElementSibling;
+    if (b.dataset.move === '-1' && !to) return;
+    list.insertBefore(li, to ?? null);
+    b.focus();
+    sync();
+  });
+</script>
+<style>
+  .opts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.6rem;
+  }
+  .opt {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    padding: 0.5rem;
+    border: 1px solid var(--border-soft);
+    cursor: pointer;
+  }
+  .opt:has(input:checked) {
+    border-color: var(--border);
+    outline: 2px solid var(--accent);
+  }
+  .swatch {
+    display: inline-block;
+    padding: 0.35rem !important;
+    line-height: 1;
+    flex: none;
+  }
+  .swatch .panel {
+    display: inline-block;
+    padding: 0.2rem 0.4rem;
+    font: 700 0.9rem var(--f-head);
+  }
+  .chip {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    border: 1px solid var(--border);
+    vertical-align: -2px;
+  }
+  .widgets {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .widgets li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+</style>

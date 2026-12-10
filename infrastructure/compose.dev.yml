@@ -1,0 +1,58 @@
+# Development services: postgres + mailpit + backend (hot reload) + frontend (astro dev).
+#   docker compose -f compose.dev.yml up
+# Frontend: http://localhost:4321   Mailpit: http://localhost:8025   API docs: http://localhost:8000/api/docs
+name: meatproxy-community-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: meatproxy, POSTGRES_USER: meatproxy, POSTGRES_PASSWORD: meatproxy }
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: [pgdata-dev:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U meatproxy -d meatproxy"], interval: 5s, retries: 20 }
+
+  mailpit:
+    image: axllent/mailpit:v1.34.0   # pinned; Dependabot (docker-compose) proposes updates
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+
+  backend:
+    build: { context: ../backend, target: build }
+    command: sh -c "uv sync --frozen && uv run alembic upgrade head && uv run python -m app.cli init && uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --forwarded-allow-ips '*' --no-access-log"
+    working_dir: /app
+    environment:
+      APP_ENV: development
+      PYTHONDONTWRITEBYTECODE: "1"  # no root-owned __pycache__ in the checkout
+      SITE_URL: http://localhost:4321
+      DATABASE_URL: postgresql+psycopg://meatproxy:meatproxy@postgres:5432/meatproxy
+      # Mailpit by default; put real SMTP (e.g. Resend) in infrastructure/.env to send real mail.
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-MeatProxy <noreply@meatproxy.space>}
+    volumes: [../backend:/app, backend-venv:/app/.venv]
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: { postgres: { condition: service_healthy } }
+
+  frontend:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    # Runs as the checkout's owner (any uid, also in CI), so what it writes there (.astro/) stays deletable without sudo.
+    command: sh -c 'o=$$(stat -c %u:%g /app) && chown -R $$o /app/node_modules && exec setpriv --reuid=$${o%:*} --regid=$${o#*:} --clear-groups sh -c "npm ci && npx astro dev --host 0.0.0.0 --port 4321"'
+    environment: { HOME: /tmp, INTERNAL_API_URL: http://backend:8000, SITE_URL: http://localhost:4321, HAAS_DEV_URL: http://haas:4330 }
+    volumes: [../frontend:/app, frontend-modules:/app/node_modules]
+    # DEV_BIND=0.0.0.0 exposes the site to your LAN (e.g. to test from a phone); /api is proxied through it.
+    ports: ["${DEV_BIND:-127.0.0.1}:4321:4321"]
+    depends_on: [backend, haas]
+
+  haas:
+    # The HaaS satire app (haas/) as a production build under /haas, like production. Not `astro dev`: its dev server
+    # loads modules from root paths (/src, /@id) that the community frontend owns. Rebuild after HaaS edits: up --build haas
+    build: { context: ../haas, args: { BASE_PATH: /haas, SITE_URL: 'http://localhost:4321' } }
+    environment: { PORT: 4330 }
+
+volumes:
+  pgdata-dev: {}
+  backend-venv: {}
+  frontend-modules: {}

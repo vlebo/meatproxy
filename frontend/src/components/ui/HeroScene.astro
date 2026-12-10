@@ -1,0 +1,149 @@
+---
+import { pixels } from '../../lib/avatar';
+// An underground computer clubhouse: monitors, plant, coffee, humans, cables, and a broken robot in the corner.
+const human = (x: number, y: number, seed: string, s = 4) =>
+  pixels({ seed })
+    .slice(1)
+    .map(([px, py, w, h, f]) => `<rect x="${x + px * s}" y="${y + py * s}" width="${w * s}" height="${h * s}" fill="${f}"/>`)
+    .join('');
+---
+
+<svg class="scene" viewBox="0 0 480 300" role="img" aria-labelledby="scene-t scene-d" shape-rendering="crispEdges">
+  <title id="scene-t">The MeatProxy clubhouse</title>
+  <desc id="scene-d">
+    Pixel art of a small underground computer room: three humans at old monitors connected by cables, a houseplant, coffee mugs, a
+    server rack with blinking lights and a broken robot slumped in the corner.
+  </desc>
+  <rect width="480" height="300" fill="#20211e" />
+  <rect y="0" width="480" height="210" fill="#292d26" />
+  <g fill="#33382f">
+    {Array.from({ length: 12 }, (_, i) => (
+      <rect x={i * 40} y="0" width="2" height="210" />
+    ))}
+  </g>
+  <!-- clubhouse sign -->
+  <rect x="176" y="22" width="128" height="48" class="acc" />
+  <rect x="180" y="26" width="120" height="40" fill="#20211e" />
+  <text x="240" y="44" text-anchor="middle" font-family="Silkscreen, monospace" font-size="10" class="acc">
+    MEATPROXY_
+  </text>
+  <text x="240" y="58" text-anchor="middle" font-family="Silkscreen, monospace" font-size="7" fill="#eae6da">
+    MEMBERS' CLUBHOUSE
+  </text>
+  <!-- floor -->
+  <rect y="210" width="480" height="90" fill="#1a1c18" />
+  <rect y="210" width="480" height="4" fill="#42483e" />
+  <!-- desk -->
+  <rect x="40" y="170" width="330" height="10" fill="#8a6a45" />
+  <rect x="50" y="180" width="8" height="40" fill="#6b5236" />
+  <rect x="352" y="180" width="8" height="40" fill="#6b5236" />
+  <!-- monitors -->
+  {[60, 160, 260].map((x, i) => (
+    <g>
+      <rect x={x} y="100" width="80" height="62" fill="#ddd9ce" />
+      <rect x={x + 6} y="106" width="68" height="46" fill={i === 1 ? '#0e100d' : '#151714'} />
+      <rect x={x + 30} y="162" width="20" height="8" fill="#bdb9ac" />
+      {i === 0 && (
+        <>
+          <rect x={x + 12} y="114" width="40" height="3" class="acc" />
+          <rect x={x + 12} y="122" width="28" height="3" fill="#8fbf8a" />
+          <rect x={x + 12} y="130" width="46" height="3" class="acc" />
+          <rect x={x + 12} y="138" width="8" height="5" class="acc blink" />
+        </>
+      )}
+      {i === 1 && (
+        <>
+          <rect x={x + 14} y="114" width="12" height="12" fill="#c75d42" />
+          <rect x={x + 32} y="114" width="12" height="12" class="acc" />
+          <rect x={x + 50} y="114" width="12" height="12" fill="#e9ac62" />
+          <rect x={x + 14} y="132" width="48" height="3" fill="#a2a699" />
+        </>
+      )}
+      {i === 2 && (
+        <>
+          <rect x={x + 10} y="112" width="56" height="8" fill="#5a6fa8" />
+          <rect x={x + 10} y="124" width="20" height="20" fill="#eae6da" />
+          <rect x={x + 34} y="124" width="32" height="3" fill="#a2a699" />
+          <rect x={x + 34} y="132" width="24" height="3" fill="#a2a699" />
+        </>
+      )}
+    </g>
+  ))}
+  <!-- cables (drawn before the humans, so they run behind them) -->
+  <g fill="none" stroke="#d9a441" stroke-width="2">
+    <path d="M100 170 C 100 240, 260 250, 300 170" />
+    <path d="M200 170 C 200 260, 420 260, 428 210" />
+  </g>
+  <!-- humans -->
+  <g set:html={human(76, 176, 'kernelpanic')} />
+  <g set:html={human(176, 176, 'null')} />
+  <g set:html={human(276, 176, 'coffee')} />
+  <!-- coffee mugs -->
+  <rect x="146" y="158" width="10" height="12" fill="#eae6da" />
+  <rect x="156" y="161" width="3" height="6" fill="#eae6da" />
+  <rect x="146" y="158" width="10" height="3" fill="#6b4430" />
+  <rect x="345" y="158" width="10" height="12" fill="#c75d42" />
+  <rect x="355" y="161" width="3" height="6" fill="#c75d42" />
+  <g fill="#a2a699" class="steam">
+    <rect x="149" y="150" width="2" height="4" />
+    <rect x="152" y="146" width="2" height="4" />
+  </g>
+  <!-- plant -->
+  <rect x="20" y="186" width="22" height="24" fill="#c75d42" />
+  <rect x="18" y="184" width="26" height="4" fill="#a8452d" />
+  <g fill="#46734d">
+    <rect x="28" y="150" width="6" height="34" />
+    <rect x="16" y="158" width="12" height="6" />
+    <rect x="34" y="164" width="12" height="6" />
+    <rect x="20" y="146" width="8" height="6" />
+    <rect x="34" y="140" width="10" height="6" />
+  </g>
+  <!-- server rack -->
+  <rect x="400" y="96" width="56" height="114" fill="#151714" stroke="#42483e" />
+  {Array.from({ length: 6 }, (_, i) => (
+    <g>
+      <rect x="406" y={104 + i * 17} width="44" height="12" fill="#292d26" />
+      <rect
+        x="410"
+        y={108 + i * 17}
+        width="4"
+        height="4"
+        fill={i % 2 ? '#d6f451' : '#c75d42'}
+        class={i % 3 === 0 ? 'blink' : ''}
+      />
+      <rect x="418" y={109 + i * 17} width="26" height="2" fill="#42483e" />
+    </g>
+  ))}
+  <!-- broken robot in the corner -->
+  <g transform="translate(410 228)">
+    <rect x="0" y="16" width="34" height="26" fill="#7d8378" />
+    <rect x="4" y="0" width="26" height="18" fill="#9aa094" />
+    <rect x="9" y="6" width="5" height="5" fill="#20211e" />
+    <rect x="20" y="6" width="5" height="5" fill="#c75d42" />
+    <rect x="15" y="-6" width="2" height="6" fill="#7d8378" />
+    <rect x="13" y="-9" width="6" height="3" fill="#c75d42" />
+    <rect x="-8" y="30" width="10" height="4" fill="#7d8378" />
+    <rect x="34" y="34" width="12" height="4" fill="#7d8378" />
+    <text x="17" y="56" text-anchor="middle" font-family="Silkscreen, monospace" font-size="7" fill="#a2a699">
+      ERR
+    </text>
+  </g>
+  <text x="12" y="290" font-family="IBM Plex Mono, monospace" font-size="9" fill="#a2a699">
+    NODE ROOM B // 3 HUMANS OPERATIONAL // 1 ROBOT IN MAINTENANCE (PERMANENT)
+  </text>
+</svg>
+<style>
+  .scene {
+    width: 100%;
+    height: auto;
+    display: block;
+    border: 1px solid var(--border);
+    image-rendering: pixelated;
+  }
+  .acc {
+    fill: var(--accent);
+  } /* sign and screens follow the accent colour; rack LEDs stay green */
+  .blink {
+    animation: blink 1.4s steps(1) infinite;
+  }
+</style>

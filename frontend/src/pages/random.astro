@@ -1,0 +1,64 @@
+---
+import Base from '../layouts/Base.astro';
+import { apiMaybe } from '../lib/api';
+import type { ArchiveEntry, Card, Quote, WebringSite } from '../lib/types';
+import { LAB_TOOLS } from '../data/lab';
+const internal = [
+  '/grass',
+  '/coffee',
+  '/monday',
+  '/secret',
+  '/manifesto',
+  '/changelog',
+  '/buttons',
+  ...LAB_TOOLS.map((t) => `/lab/${t.slug}`),
+];
+// "Take me somewhere weird" (MeatStumble), no personalization: one uniform roll over kinds of destination (profiles, artifacts, quotes, old threads, wall posts,
+// webring sites, internal pages). Any kind with nothing in it falls through to an internal page.
+const roll = Math.random();
+if (roll < 0.15) {
+  const u = await apiMaybe<Card>(Astro, '/meat/random');
+  if (u) return Astro.redirect(`/meat/${u.username}`);
+} else if (roll < 0.25) {
+  const a = await apiMaybe<ArchiveEntry>(Astro, '/archive/random');
+  if (a) return Astro.redirect(`/archive/${a.number}`);
+} else if (roll < 0.35) {
+  const q = await apiMaybe<Quote>(Astro, '/quotes/random');
+  if (q) return Astro.redirect(`/meatspace/quotes/${q.number}`);
+} else if (roll < 0.45) {
+  const t = await apiMaybe<{ slug: string }>(Astro, '/threads/random');
+  if (t) return Astro.redirect(`/meatspace/thread/${t.slug}`);
+} else if (roll < 0.55) {
+  const w = await apiMaybe<{ number: number }>(Astro, '/wall/random');
+  if (w) return Astro.redirect(`/wall/${w.number}`);
+}
+const site = roll >= 0.55 && roll < 0.7 ? await apiMaybe<WebringSite>(Astro, '/webring/random') : null;
+if (!site) return Astro.redirect(internal[Math.floor(Math.random() * internal.length)]!);
+---
+
+<Base title="Leaving MeatProxy" noindex>
+  <div class="panel" style="max-width:560px;margin:2rem auto">
+    <div class="bar">
+      <span>External destination</span>
+    </div>
+    <div class="body">
+      <p>The dice picked an independent website from the webring:</p>
+      <p>
+        <strong>{site.name}</strong>
+        <br />
+        <span class="small">{site.description}</span>
+        <br />
+        <span class="mono small">{site.url}</span>
+      </p>
+      <p class="small muted">You are about to leave MeatProxy. External sites are run by other humans.</p>
+      <div class="row">
+        <a class="btn primary" href={site.url} rel="noopener">
+          Go there ↗
+        </a>
+        <a class="btn" href="/random">
+          Roll again
+        </a>
+      </div>
+    </div>
+  </div>
+</Base>

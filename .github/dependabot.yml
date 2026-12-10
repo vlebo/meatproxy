@@ -1,0 +1,28 @@
+# Weekly update PRs; CI runs on each, so updates arrive tested. Security fixes are raised as soon as they are published.
+# Majors that must move together are upgraded by hand: Node (Dockerfiles + .nvmrc + @types/node), TypeScript
+# (held back by @astrojs/check's peer range), Python (image + CI) and Postgres (data volumes).
+version: 2
+updates:
+  - { package-ecosystem: uv, directory: /backend, schedule: { interval: weekly }, open-pull-requests-limit: 5 }
+  - package-ecosystem: npm
+    directories: [/frontend, /haas]
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    ignore:
+      - { dependency-name: typescript, update-types: [version-update:semver-major] }
+      - { dependency-name: "@types/node", update-types: [version-update:semver-major] }
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /haas]
+    schedule: { interval: weekly }
+    ignore:
+      - { dependency-name: node, update-types: [version-update:semver-major] }
+      # CI runs pytest/mypy on 3.13 (setup-uv): move the image and CI together, by hand.
+      - { dependency-name: python, update-types: [version-update:semver-major, version-update:semver-minor] }
+  - package-ecosystem: docker-compose
+    directory: /infrastructure
+    schedule: { interval: weekly }
+    ignore:
+      # A new Postgres major can't open existing data volumes (dev and CI move together, by hand).
+      - { dependency-name: postgres, update-types: [version-update:semver-major] }
+      - { dependency-name: node, update-types: [version-update:semver-major] }
+  - { package-ecosystem: github-actions, directory: /, schedule: { interval: weekly } }

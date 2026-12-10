@@ -1,0 +1,388 @@
+---
+import Base from '../layouts/Base.astro';
+import Panel from '../components/ui/Panel.astro';
+import Empty from '../components/ui/Empty.astro';
+import HeroScene from '../components/ui/HeroScene.astro';
+import Avatar from '../components/ui/Avatar.astro';
+import WallItem from '../components/community/WallItem.astro';
+import MeetingCost from '../components/lab/MeetingCost.vue';
+import { apiMaybe, cachedPublic } from '../lib/api';
+import type { Card, Daily, NetworkStats, Page, SiteConfig, ThreadSummary, WallPost } from '../lib/types';
+import { ago, pad6 } from '../lib/format';
+import { BUTTONS } from '../data/buttons';
+import { LAB_TOOLS } from '../data/lab';
+import { SITE } from '../data/site';
+
+// Statistics run five table counts and are the same for everyone: shared 60 s cache, not one query per page view.
+const [stats, daily, wall, threads, nodes, site] = await Promise.all([
+  cachedPublic<NetworkStats>('/network/statistics'),
+  apiMaybe<Daily>(Astro, '/daily?per_page=3'),
+  apiMaybe<Page<WallPost>>(Astro, '/wall?per_page=5'),
+  apiMaybe<Page<ThreadSummary>>(Astro, '/threads?per_page=6'),
+  apiMaybe<Card[]>(Astro, '/network/new-nodes?limit=6'),
+  cachedPublic<SiteConfig>('/site', 10_000),
+]);
+const featured = LAB_TOOLS.find((t) => t.slug === (site?.featured_lab_tool ?? 'meeting-cost')) ?? LAB_TOOLS[0];
+const humans = stats?.registered_humans ?? 0;
+const me = Astro.locals.me;
+const explore = [
+  ['/meatspace', 'Meatspace', 'The community discussion board.', 'Threads in the order they happened.'],
+  ['/wall', 'The Wall', 'Short human transmissions.', "Leave a thought. It doesn't need to become content."],
+  ['/lab', 'MeatLab', 'Interactive experiments.', 'Unnecessary tools for unnecessary problems.'],
+  [SITE.haasUrl, 'Human as a Service', 'Fictional infrastructure provider.', 'The cloud was a mistake. Return to meat.'],
+  ['/guestbook', 'Guestbook', 'Evidence of existence.', 'You were here. Leave a trace.'],
+  [
+    '/archive',
+    'Human Archive',
+    'A collection of Internet absurdity.',
+    'Some things deserve to survive the next platform shutdown.',
+  ],
+  ['/webring', 'Webring', 'Independent websites.', 'The Internet is bigger than five applications.'],
+];
+---
+
+<Base>
+  <section class="hero">
+    <div class="copy">
+      <p class="label">WELCOME, BIOLOGICAL NODE.</p>
+      <h1>
+        The Internet.
+        <br />
+        For humans.
+        <br />
+        <span class="hl">By humans.</span>
+      </h1>
+      <p class="lead">
+        I spent twenty-something years keeping the Internet up and somewhere along the way I stopped enjoying being on it.
+      </p>
+      <p class="lead">
+        This is my small corner of it, for humans being weird. <a href="/about">The longer story</a>
+      </p>
+      <div class="row" style="margin:1.4rem 0">
+        <a class="btn primary" href="/meatspace">
+          Enter Meatspace →
+        </a>
+        <a class="btn" href="/manifesto">
+          Read the Manifesto
+        </a>
+      </div>
+    </div>
+    <div class="art">
+      <HeroScene />
+    </div>
+  </section>
+
+  <div class="grid-2" style="margin-top:2rem">
+    <div class="stack">
+      <Panel title={`Daily transmission // ${daily?.number ? pad6(daily.number).slice(3) : '000'}`} tone="accent">
+        {daily?.question ? (
+          <>
+            <p class="q">{daily.question.text}</p>
+            {daily.responses.total === 0 ? (
+              <p class="muted">No responses yet. Be the first malfunctioning human.</p>
+            ) : (
+              <ul class="answers">
+                {daily.responses.items.map((r) => (
+                  <li>
+                    <strong class="mono small">{r.author?.username ?? 'Former Human'}:</strong> {r.body}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <a class="btn small" href="/daily">
+              {me.authenticated ? 'Answer & check in →' : 'Read responses →'}
+            </a>
+          </>
+        ) : (
+          <p class="muted">The daily question is still warming up. Check back soon.</p>
+        )}
+      </Panel>
+
+      <Panel title="Latest transmissions" right={'<a href="/wall">The Wall →</a>'}>
+        {wall && wall.items.length > 0 ? (
+          wall.items.map((p) => <WallItem post={p} compact />)
+        ) : (
+          <Empty title="No transmissions detected.">
+            <p>
+              Humanity appears to be outside.<span class="cursor"></span>
+            </p>
+          </Empty>
+        )}
+      </Panel>
+
+      <Panel title="Active discussions" right={'<a href="/meatspace">Meatspace →</a>'}>
+        {threads && threads.items.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Thread</th>
+                <th>Channel</th>
+                <th>Replies</th>
+                <th>Last activity</th>
+              </tr>
+            </thead>
+            <tbody>
+              {threads.items.map((t) => (
+                <tr>
+                  <td>
+                    <a href={`/meatspace/thread/${t.slug}`}>{t.title}</a>
+                    <br />
+                    <span class="small muted mono">by {t.author?.username ?? 'Former Human'}</span>
+                  </td>
+                  <td class="mono small">
+                    <a href={`/meatspace/channel/${t.channel.slug}`}>{t.channel.name}</a>
+                  </td>
+                  <td class="mono">{t.reply_count}</td>
+                  <td class="mono small">{ago(t.last_activity_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <Empty title="No discussions yet.">A rare moment of human silence.</Empty>
+        )}
+      </Panel>
+    </div>
+
+    <aside class="stack">
+      <Panel title="Network telemetry" tone="dark">
+        <p class="counter pixel" aria-label={`${humans} registered humans`}>
+          {pad6(humans)}
+        </p>
+        <p class="label">Registered humans</p>
+        {humans === 0 && <p class="mono small">0 registered humans. The network awaits its first biological node.</p>}
+        {stats && (
+          <ul class="tele mono small">
+            <li>
+              <span>Public transmissions</span>
+              <span>{stats.public_transmissions}</span>
+            </li>
+            <li>
+              <span>Discussion threads</span>
+              <span>{stats.threads}</span>
+            </li>
+            <li>
+              <span>Guestbook entries</span>
+              <span>{stats.guestbook_entries}</span>
+            </li>
+            <li>
+              <span>Operational (opted in)</span>
+              <span>{stats.operational_humans}</span>
+            </li>
+          </ul>
+        )}
+        {!stats && <p class="mono small">Telemetry temporarily unavailable. The network is having a human moment.</p>}
+        <p class="label" style="margin-top:1rem">
+          Fictional constants
+        </p>
+        <ul class="tele mono small">
+          <li>
+            <span>GPUs required</span>
+            <span>0</span>
+          </li>
+          <li>
+            <span>Years in production</span>
+            <span>~300,000</span>
+          </li>
+          <li>
+            <span>Human errors</span>
+            <span>∞</span>
+          </li>
+          <li>
+            <span>Humanity firmware</span>
+            <span>BETA</span>
+          </li>
+          <li>
+            <span>Species supported</span>
+            <span>1</span>
+          </li>
+        </ul>
+      </Panel>
+
+      <Panel title={`Featured experiment: ${featured.name}`}>
+        {featured.slug === 'meeting-cost' ? <MeetingCost client:visible compact /> : <p>{featured.blurb}</p>}
+        <p style="margin-top:1rem">
+          <a class="btn small" href={`/lab/${featured.slug}`}>
+            Open the full experiment →
+          </a>
+        </p>
+      </Panel>
+
+      <Panel title="New biological nodes">
+        {nodes && nodes.length > 0 ? (
+          <ul class="nodes">
+            {nodes.map((n) => (
+              <li>
+                <a href={`/meat/${n.username}`} class="row">
+                  <Avatar config={n.avatar} seed={n.username} size={32} />
+                  <span class="mono small">
+                    <strong>{n.username}</strong>
+                    <br />
+                    {n.meat_id}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted small">No humans detected. They may have gone outside.</p>
+        )}
+        <a class="btn small" href="/meat/directory">
+          Meat Directory →
+        </a>
+      </Panel>
+    </aside>
+  </div>
+
+  <section style="margin-top:2.5rem">
+    <h2>Explore the network</h2>
+    <div class="explore">
+      {explore.map(([href, name, what, line], i) => (
+        <a href={href} class={`room r${i}`}>
+          <span class="label">ROOM {String(i + 1).padStart(2, '0')}</span>
+          <strong>{name}</strong>
+          <span>{what}</span>
+          <em class="mono small">{line}</em>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section style="margin-top:2.5rem">
+    <h2>Website buttons</h2>
+    <div class="row">
+      {BUTTONS.slice(0, 10).map((b) => (
+        <img class="btn88" src={`/buttons/${b.slug}.svg`} alt={b.alt} width="88" height="31" loading="lazy" />
+      ))}
+    </div>
+    <p style="margin-top:.8rem">
+      <a href="/buttons">Download buttons and copy embed HTML →</a>
+    </p>
+  </section>
+
+  <section class="invite">
+    <div>
+      <h2>The network is incomplete without your particular brand of nonsense.</h2>
+      <p>Bring a username and some nonsense. That's the whole onboarding.</p>
+    </div>
+    {me.authenticated ? (
+      <a class="btn primary" href="/wall">
+        Leave a transmission →
+      </a>
+    ) : (
+      <a class="btn primary" href="/join">
+        Join the Biological Network →
+      </a>
+    )}
+  </section>
+</Base>
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+    gap: 2rem;
+    align-items: center;
+    padding: 1rem 0;
+  }
+  .hl {
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: 0 0.15em;
+  }
+  .lead {
+    font-size: 1.15rem;
+  }
+  @media (max-width: 900px) {
+    .hero {
+      grid-template-columns: 1fr;
+    }
+  }
+  .q {
+    font: 700 1.35rem/1.25 var(--f-head);
+  }
+  .answers {
+    padding-left: 1rem;
+  }
+  .counter {
+    font-size: 3rem;
+    line-height: 1;
+    margin: 0;
+    color: var(--link);
+    letter-spacing: 0.08em;
+  } /* ink by day, accent by night */
+  .tele {
+    list-style: none;
+    padding: 0;
+    margin: 0.4rem 0 0;
+  }
+  .tele li {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px dashed var(--border-soft);
+    padding: 0.25rem 0;
+  }
+  .nodes {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+  }
+  .nodes a {
+    text-decoration: none;
+  }
+  .explore {
+    display: grid;
+    gap: 0;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    border: 1px solid var(--border);
+  }
+  .room {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1.1rem;
+    text-decoration: none;
+    color: var(--ink);
+    border: 1px solid var(--border-soft);
+    background: var(--surface);
+    min-height: 150px;
+  }
+  .room strong {
+    font: 700 1.25rem var(--f-head);
+  }
+  .room em {
+    font-style: normal;
+    color: var(--ink-2);
+  }
+  .room:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .room:hover em {
+    color: inherit;
+  }
+  .r3 {
+    background: var(--bg-2);
+  } /* HaaS stands apart a little, but follows the theme */
+  /* A closing banner, not a second hero: text left, button right, wraps on phones. */
+  .invite {
+    margin-top: 2rem;
+    padding: 1rem 1.25rem;
+    border: 2px solid var(--border);
+    background: var(--surface);
+    box-shadow: 5px 5px 0 var(--meat-raw);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem 2rem;
+  }
+  .invite h2 {
+    font-size: 1.2rem;
+    margin: 0 0 0.2rem;
+  }
+  .invite p {
+    margin: 0;
+    color: var(--ink-2);
+  }
+</style>

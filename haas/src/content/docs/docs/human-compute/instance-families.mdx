@@ -1,0 +1,95 @@
+---
+title: Instance families
+description: The twelve MeatProxy instance types, grouped into eight families, with prices, specifications and placement guidance.
+sidebar:
+  order: 1
+---
+
+import { Aside, Badge } from '@astrojs/starlight/components';
+
+MeatProxy offers twelve instance types grouped into eight families. Every type has one core. Differences between types come from pre-training, operating system and how many meetings the instance attracts.
+
+For interactive comparison and full specifications, see the [instance catalog](/instances). The same data is available from `GET /api/v1/instances`.
+
+## Catalog
+
+| Type | Name | Family | Hourly price | Productivity | Memory | Caffeine (cups/day) | Availability |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `h1.nano` | Intern | Spot Humans | $0.00 | 38 | 55 | 2 | <Badge text="limited" variant="caution" /> |
+| `h1.micro` | Junior Human | General Purpose | $9.99 | 52 | 60 | 3 | <Badge text="available" variant="success" /> |
+| `h2.standard` | General Purpose Adult | General Purpose | $24.99 | 62 | 65 | 3 | <Badge text="available" variant="success" /> |
+| `h2.caffeine` | Caffeine Optimized Human | Caffeine Optimized | $34.99 | 78 | 58 | 9 | <Badge text="available" variant="success" /> |
+| `h2.creative` | Creative Professional | Creative Workloads | $49.99 | 60 | 62 | 4 | <Badge text="available" variant="success" /> |
+| `h3.compute` | Senior Engineer | Compute Optimized | $99.99 | 86 | 78 | 4 | <Badge text="limited" variant="caution" /> |
+| `h3.memory` | Retired Librarian | Memory Optimized | $79.99 | 74 | 98 | 1 | <Badge text="limited" variant="caution" /> |
+| `h3.devops` | DevOps Engineer | Compute Optimized | $149.99 | 88 | 72 | 6 | <Badge text="available" variant="success" /> |
+| `h4.legacy` | COBOL Developer | Legacy Systems | $499.99 | 80 | 90 | 5 | <Badge text="waitlist" variant="danger" /> |
+| `h4.architect` | Enterprise Architect | Management Optimized | $399.99 | 45 | 70 | 3 | <Badge text="available" variant="success" /> |
+| `h5.executive` | Executive | Management Optimized | $999.99 | 20 | 50 | 4 | <Badge text="available" variant="success" /> |
+| `h5.consultant` | Management Consultant | Management Optimized | $1,499.99 | 35 | 60 | 5 | <Badge text="available" variant="success" /> |
+
+Productivity and memory are base ratings from 0 to 100. Actual productivity depends on state, caffeine, motivation, stress, hunger, energy and workload; see [Monitoring](/docs/operations/monitoring/).
+
+## Families
+
+### General Purpose
+
+Balanced humans for everyday workloads. `h2.standard` is the reference instance and the default type for general-purpose [meat clusters](/docs/clusters/meat-clusters/). `h1.micro` is the smaller option: learns quickly, apologises for things that are not its fault, and loses up to 30% of compute to imposter syndrome. Both are available in all eight provisionable regions.
+
+### Compute Optimized
+
+High-throughput reasoning for technical work. `h3.compute` (Senior Engineer) brings ten or more years of pre-training and the lowest hallucination rate of any compute type, at 12%. Its meeting susceptibility is 70, which means meeting load grows with seniority until no compute remains. `h3.devops` has the highest base productivity in the catalog (88), peaks during production incidents, and may automate itself out of a job.
+
+### Memory Optimized
+
+`h3.memory` (Retired Librarian) has a memory rating of 98, a hallucination rate of 3% and total context retention. It prefers tea. Caffeine operations against it are partially applied and logged as `418`. See [Caffeine management](/docs/human-compute/caffeine-management/).
+
+### Caffeine Optimized
+
+`h2.caffeine` consumes nine cups per day and delivers a base productivity of 78. Peak productivity occurs twenty minutes after each cup. It crashes hard at approximately 15:30 and is not recommended for surgery.
+
+### Management Optimized
+
+Instances that generate workloads for other instances. `h4.architect` operates exclusively in target state. `h5.executive` has a meeting susceptibility of 100 and a meeting throughput of 12 per day. `h5.consultant` is the most expensive type in the catalog and returns a slide deck recommending what your engineers already said. Management instances run in the [control plane](/docs/getting-started/core-concepts/).
+
+### Legacy Systems
+
+`h4.legacy` (COBOL Developer) provides native mainframe support and is available only by waitlist in `us-east-cubicle-1` and `eu-central-office-1`. Global capacity decreases every year and no replacement instances are available.
+
+<Aside type="caution">
+There is no migration path off `h4.legacy`. Plan knowledge transfer while capacity still exists. Asking the instance to document the system is supported; reading the documentation is a separate workload.
+</Aside>
+
+### Creative Workloads
+
+`h2.creative` produces non-deterministic output by design, with a hallucination rate of 50%, which in this family is called ideation. Uptime is irregular and peaks at 02:00.
+
+### Spot Humans
+
+`h1.nano` (Intern) is free, limited to four regions and terminated at the end of the season unless converted to `h1.micro`. See [Spot Humans](/docs/human-compute/spot-humans/).
+
+## Regional availability
+
+Not every type runs in every region. `h1.micro`, `h2.standard`, `h3.compute` and `h3.devops` are available in all eight provisionable regions. Other types are restricted:
+
+| Type | Regions |
+| --- | --- |
+| `h1.nano` | `eu-west-pub-1`, `us-west-garage-1`, `home-office-1`, `ap-south-coffee-1` |
+| `h2.caffeine` | `eu-central-office-1`, `us-east-cubicle-1`, `ap-south-coffee-1`, `ap-northeast-office-1`, `home-office-1` |
+| `h2.creative` | `eu-west-pub-1`, `eu-south-beach-1`, `us-west-garage-1`, `ap-south-coffee-1`, `home-office-1` |
+| `h3.memory` | `eu-central-office-1`, `us-east-cubicle-1`, `home-office-1` |
+| `h4.legacy` | `us-east-cubicle-1`, `eu-central-office-1` |
+| `h4.architect` | `eu-central-office-1`, `us-east-cubicle-1`, `ap-northeast-office-1` |
+| `h5.executive` | `us-west-garage-1`, `us-east-cubicle-1`, `eu-central-office-1`, `ap-northeast-office-1` |
+| `h5.consultant` | `us-east-cubicle-1`, `eu-central-office-1`, `ap-northeast-office-1`, `us-west-garage-1` |
+
+<Aside type="note">
+These lists describe where each type is natively offered. The console simulation and the API currently validate only that the type and region exist and that the region is not planned. They do not enforce per-type placement.
+</Aside>
+
+## Choosing a type
+
+- Start with `h2.standard` unless you have a specific reason not to.
+- Use `h3.devops` for infrastructure and on-call. Budget for post-incident sleep of 14 hours.
+- Use `h3.memory` for search and records workloads, and keep a kettle in the region.
+- Avoid deploying more than one management-optimized instance per cluster. Two executives in the same cluster will each generate workloads for the other.

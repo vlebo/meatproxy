@@ -1,0 +1,100 @@
+---
+title: Incident management
+description: How MeatProxy detects, classifies, responds to and reviews incidents affecting meat instances and the platform.
+sidebar:
+  order: 3
+---
+
+import { Aside, Steps } from '@astrojs/starlight/components';
+
+An **incident** is any unplanned event that reduces the availability or productivity of meat instances. Incidents range from a single instance awaiting coffee to a fleet-wide synchronous blocking operation known as an all-hands meeting.
+
+## Severity levels
+
+| Severity | Impact label | Definition | Example |
+| --- | --- | --- | --- |
+| SEV1 | Critical | Most instances in one or more regions unavailable | Monday |
+| SEV2 | Major | A platform service degraded across regions | Coffee supply exhausted in `eu-west-pub-1` |
+| SEV3 | Minor | A single cluster or instance affected | One instance burned out |
+| SEV4 | Maintenance | Planned reduction in capacity | Nightly sleep, a company offsite |
+
+The impact labels match the `impact` field of incidents returned by `GET /api/v1/status`. A printer outage in `us-east-cubicle-1` is SEV3 at most: printer availability is not covered by any SLA, regardless of how loudly it is reported.
+
+## Instance-level incidents
+
+In the console, an instance counts as an active incident when it is `burned_out` or `awaiting_coffee`. The terminal `status` command reports the total as `Active incidents`.
+
+| Incident | Detection | Response |
+| --- | --- | --- |
+| Caffeine depletion | `caffeine level critical. Awaiting coffee.` | Refuel. Resolves immediately |
+| Thermal throttling | `thermal throttling engaged` | Stop assigning work; let the queue drain |
+| Burnout | `thermal limit exceeded: instance burned out` | Send on holiday, or put to sleep |
+| Resignation | `unexpected instance termination: human resigned.` | None possible. Review the cause |
+
+<Aside type="caution">
+Burnout is the only incident that can escalate to permanent loss without operator action. While an instance is burned out with stress at 90 or above, each tick carries an 8% chance of resignation. Treat burnout as SEV2 for the affected instance.
+</Aside>
+
+## Response process
+
+<Steps>
+
+1. **Detect.** An alert fires, a log entry is written, or somebody says "is it just me?" in a group chat.
+
+2. **Declare.** Assign an incident commander. The incident commander should not be the instance that is burned out.
+
+3. **Communicate.** Post an initial update on the [status page](/status). Status updates move through `investigating`, `identified`, `monitoring` and `resolved`. A fifth status, `postponed`, is available for incidents that the response team decides to revisit tomorrow.
+
+4. **Mitigate.** Restore service first, explain it second. Caffeine is the standard first-line mitigation and is appropriate for approximately one third of incidents.
+
+5. **Resolve.** Confirm metrics have returned to baseline.
+
+6. **Review.** Hold a blameless post-incident review. See below.
+
+</Steps>
+
+## Example timeline
+
+The following is incident `inc-2026-031`, reproduced from the status page:
+
+| Time (UTC) | Status | Update |
+| --- | --- | --- |
+| 09:00 | investigating | Engineers have identified Monday as the root cause. |
+| 09:15 | identified | Caffeine mitigation has been initiated. |
+| 10:30 | monitoring | Some biological instances have recovered. |
+| 12:00 | monitoring | Incident response has entered a scheduled lunch window. |
+| 17:00 | postponed | Engineers have decided to revisit the issue tomorrow. |
+
+This incident recurs weekly. A permanent fix has been evaluated and rejected on the grounds that it would require removing Monday. Monday compatibility remains experimental.
+
+## On-call
+
+On-call instances are expected to respond to pages outside operating hours. Guidance:
+
+- Use `h3.devops` for primary on-call. It peaks during production incidents and its documented maintenance is 14 hours of post-incident sleep. Schedule that sleep.
+- Do not place `h1.nano` on call. Production access is an unsupported workload.
+- Rotate weekly. Pager-induced sleep fragmentation is a known limitation of `h3.devops` and accumulates across rotations.
+- Pages that wake an instance with energy below 40 add stress. Waking an instance is an operator action with a cost, and that cost should be visible in the paging policy.
+
+## Post-incident review
+
+Reviews are **blameless**. The goal is to understand how the system allowed the failure, not which instance was standing nearest to it. A useful review answers:
+
+1. What happened, according to the log?
+2. Which signals were available before the incident, and why were they not acted on?
+3. What made the failure possible? Look at workload, meetings and staffing before looking at people.
+4. What will change? Every action item needs an owner and a date.
+
+Common root causes, roughly in order of frequency:
+
+| Root cause | Typical fix |
+| --- | --- |
+| Too much concurrent work | Limit work in progress |
+| Too many meetings | Disable meetings, purchase Meeting Protection™, or cancel them |
+| DNS | It was DNS |
+| Single point of knowledge | Write it down; cross-train |
+| Monday | None available |
+
+## Incident communication
+
+Status page updates should be short, factual and timestamped. Avoid speculative ETAs. If an ETA is required, use the API's convention: `estimated_ready_at: maybe_tomorrow`.

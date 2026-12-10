@@ -1,0 +1,86 @@
+---
+import Base from '../layouts/Base.astro';
+import { api } from '../lib/api';
+import type { Preferences } from '../lib/types';
+const me = Astro.locals.me as Extract<App.Locals['me'], { authenticated: true }>;
+const prefs = await api<Preferences>(Astro, '/me/preferences');
+// Asked up front instead of decided silently. Same fields as Settings → Privacy, which can change them any time.
+const privacy = [
+  ['in_directory', 'List me in the Meat Directory and "random human" discovery'],
+  ['show_activity', 'Show my recent transmissions and threads on my profile'],
+  ['indexable', 'Let search engines index my profile'],
+] as const;
+const steps = [
+  ['/settings/profile#avatar', 'Choose a biological representation', 'Build your pixel avatar.'],
+  ['/settings/profile#class', 'Select your human class', 'Legacy Human? Meeting Survivor? Free-Range?'],
+  ['/settings/profile', 'Configure your Meat ID', 'Firmware, motivation, known vulnerabilities.'],
+  ['/meatspace/channel/introduce-your-meat', 'Introduce yourself', 'Say hello in #introduce-your-meat.'],
+  ['/lab', 'Explore MeatLab', 'Unnecessary experiments.'],
+];
+---
+
+<Base title="Welcome" noindex>
+  <p class="label">ONBOARDING // ALL STEPS OPTIONAL</p>
+  <h1>Welcome to the network, {me.username}.</h1>
+  <p>
+    Your Meat ID is <strong class="mono">{me.meat_id}</strong>.{' '}
+    {me.verified
+      ? 'Your email is verified. You can transmit.'
+      : 'Check your inbox for a verification link: you can browse and configure your profile, but posting waits until you verify.'}
+  </p>
+  <form method="post" data-api="/me/preferences" data-method="PATCH" data-success="Privacy choices saved." class="panel">
+    <div class="bar">
+      <span>Who can find you</span>
+    </div>
+    <div class="body">
+      {privacy.map(([k, l]) => (
+        <label class="check">
+          <input type="checkbox" name={k} checked={prefs[k]} /> {l}
+        </label>
+      ))}
+      <p class="small muted">Your profile is public at its URL either way. Change these any time in Settings → Privacy.</p>
+      <p class="form-error" data-error></p>
+      <p class="form-ok" data-ok></p>
+      <button class="btn small" type="submit">
+        Save choices
+      </button>
+    </div>
+  </form>
+  <ol class="steps">
+    {steps.map(([href, title, d], i) => (
+      <li class="panel">
+        <a href={href}>
+          <span class="label">STEP {i + 1}</span>
+          <strong>{title}</strong>
+          <span class="small muted">{d}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+  <p class="row">
+    <a class="btn" href="/">
+      Skip all of this
+    </a>
+    <span class="small muted">Profile completion is never required. You are already human enough.</span>
+  </p>
+</Base>
+<style>
+  .steps {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 0.8rem;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    margin: 1.5rem 0;
+  }
+  .steps a {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1rem;
+    text-decoration: none;
+    color: var(--ink);
+  }
+  .steps a:hover {
+    background: var(--accent);
+  }
+</style>

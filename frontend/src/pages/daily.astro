@@ -1,0 +1,187 @@
+---
+import Base from '../layouts/Base.astro';
+import Panel from '../components/ui/Panel.astro';
+import Pager from '../components/ui/Pager.astro';
+import Empty from '../components/ui/Empty.astro';
+import { api, apiFind } from '../lib/api';
+import type { Daily, DailyDay, DailyHistoryDay } from '../lib/types';
+import { date } from '../lib/format';
+const day = Astro.url.searchParams.get('day');
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const ap = Math.max(1, Number(Astro.url.searchParams.get('ap')) || 1); // page of the archived day
+const me = Astro.locals.me;
+const [past, d, history] = await Promise.all([
+  day && /^\d{4}-\d{2}-\d{2}$/.test(day) ? apiFind<DailyDay>(Astro, `/daily/history/${day}?page=${ap}`) : null,
+  api<Daily>(Astro, `/daily?page=${page}`),
+  api<DailyHistoryDay[]>(Astro, '/daily/history?days=14'),
+]);
+if (page > d.responses.pages || (past && ap > past.responses.pages)) return Astro.rewrite('/404'); // past the last page
+const stats = d.statistics as Record<string, number>;
+const max = Math.max(1, ...Object.values(stats));
+---
+
+<Base title="Daily Human Check-in" description="Report biological infrastructure status." section="daily">
+  <div class="grid-2">
+    <div class="stack">
+      <p class="label">DAILY // {d.day} UTC</p>
+      <h1>Report biological infrastructure status.</h1>
+      {me.authenticated && d.mine?.welcome_back && <p class="tag lime">Welcome back. We assumed you were touching grass.</p>}
+      {me.authenticated && me.verified ? (
+        <form method="post" data-api="/daily/checkin" data-method="PUT" data-reload class="panel">
+          <div class="bar">
+            <span>Your status today</span>
+          </div>
+          <div class="body">
+            <input type="hidden" name="day" value={d.day} />
+            <fieldset>
+              <legend>Status</legend>
+              {Object.entries(d.statuses as Record<string, string>).map(([k, l]) => (
+                <label class="check">
+                  <input type="radio" name="status" value={k} checked={d.mine?.checkin?.status === k} required /> {l}
+                </label>
+              ))}
+            </fieldset>
+            <label class="check">
+              <input type="checkbox" name="public" checked={d.mine?.checkin ? d.mine.checkin.public : true} /> Include in the
+              public aggregate (private check-ins are never counted publicly)
+            </label>
+            <p class="form-error" data-error></p>
+            <button class="btn primary" type="submit">
+              {d.mine?.checkin ? 'Update status' : 'Transmit status'}
+            </button>
+            <p class="small muted">
+              Humorous self-reported statuses. Not a medical or mental-health assessment. No streaks: miss as many days as you
+              like.
+            </p>
+          </div>
+        </form>
+      ) : me.authenticated ? (
+        <p class="empty">Verify your email to check in and answer. Aggregates below are real submissions.</p>
+      ) : (
+        <p class="empty">
+          <a href="/login?next=/daily">Log in</a> to check in. Aggregates below are real submissions.
+        </p>
+      )}
+
+      <Panel title={`Daily question // ${d.day}`} tone="accent">
+        {d.question ? <p class="q">{d.question.text}</p> : <p>No question today.</p>}
+        {me.authenticated &&
+          me.verified &&
+          d.question &&
+          (d.mine?.response_hidden ? (
+            <p class="small muted">Your answer for today was hidden by a Meatkeeper.</p>
+          ) : (
+            <form method="post" data-api="/daily/response" data-method="PUT" data-reload>
+              <input type="hidden" name="day" value={d.day} />
+              <input type="hidden" name="question_id" value={d.question.id} />
+              <div class="field">
+                <label for="dr">{d.mine?.response ? 'Edit your answer' : 'Your answer'} (one per day)</label>
+                <textarea id="dr" name="body" maxlength="500" required rows="3">{d.mine?.response ?? ''}</textarea>
+              </div>
+              <p class="form-error" data-error></p>
+              <button class="btn small" type="submit">
+                Transmit answer
+              </button>
+              {d.mine?.response && (
+                <button
+                  type="button"
+                  class="btn small ghost"
+                  data-call={`DELETE /daily/response?day=${d.day}`}
+                  data-confirm="Delete your answer for today?"
+                >
+                  Delete answer
+                </button>
+              )}
+            </form>
+          ))}
+      </Panel>
+
+      <Panel title={`Responses (${d.responses.total})`}>
+        {d.responses.items.length ? (
+          d.responses.items.map((r) => (
+            <div class="transmission">
+              <div class="meta">
+                {r.author?.username ? <a href={`/meat/${r.author.username}`}>{r.author.username}</a> : 'Former Human'}
+              </div>
+              <p class="text">{r.body}</p>
+              {me.authenticated && (
+                <button type="button" class="btn small ghost" data-report={`daily:${r.id}`}>
+                  Report
+                </button>
+              )}
+            </div>
+          ))
+        ) : (
+          <Empty title="No responses yet.">Be the first malfunctioning human.</Empty>
+        )}
+        <Pager page={d.responses.page} pages={d.responses.pages} params={{ day, ap: ap > 1 ? ap : undefined }} />
+      </Panel>
+
+      {past && (
+        <Panel title={`Archive: ${past.day}`}>
+          <p>
+            <strong>{past.question ?? 'No question was asked that day.'}</strong>
+          </p>
+          {past.responses.items.length ? (
+            past.responses.items.map((r) => (
+              <p class="small">
+                <span class="mono">{r.author?.username ?? 'Former Human'}:</span> {r.body}
+              </p>
+            ))
+          ) : (
+            <p class="muted small">No responses that day.</p>
+          )}
+          <Pager
+            page={past.responses.page}
+            pages={past.responses.pages}
+            param="ap"
+            params={{ day, page: page > 1 ? page : undefined }}
+          />
+        </Panel>
+      )}
+    </div>
+    <aside class="stack">
+      <Panel title="Biological network status" tone="dark">
+        <table class="mono small">
+          <tbody>
+            {Object.entries(stats).map(([k, n]) => (
+              <tr>
+                <th scope="row" style="text-transform:capitalize">
+                  {k.replace(/-/g, ' ')}
+                </th>
+                <td>
+                  <span class="barfill" style={`width:${(n / max) * 100}%`}></span>
+                </td>
+                <td>{n}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p class="small muted">Real public check-ins for {d.day} UTC.</p>
+      </Panel>
+      <Panel title="Previous questions" right={'<a href="/api/v1/feeds/daily.xml">RSS</a>'}>
+        <ul class="small hist">
+          {history.map((h) => (
+            <li>
+              <a href={`/daily?day=${h.day}`}>{date(h.day)}</a>: {h.question} <span class="muted mono">({h.responses})</span>
+            </li>
+          ))}
+        </ul>
+      </Panel>
+    </aside>
+  </div>
+</Base>
+<style>
+  .q {
+    font: 700 1.4rem/1.25 var(--f-head);
+  }
+  .barfill {
+    display: inline-block;
+    height: 10px;
+    background: var(--link);
+    min-width: 2px;
+  } /* ink by day, accent by night */
+  .hist {
+    padding-left: 1rem;
+  }
+</style>

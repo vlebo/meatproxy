@@ -1,0 +1,31 @@
+---
+import { qs } from '../../lib/api';
+const { page, pages, params = {}, base = Astro.url.pathname, param = 'page', hash = '' } = Astro.props;
+const href = (p: number) => base + qs({ ...params, [param]: p === 1 ? undefined : p }) + hash;
+---
+
+{pages > 1 && (
+  <nav class="pager" aria-label="Pagination">
+    {page > 1 ? (
+      <a class="btn small" href={href(page - 1)} rel="prev">
+        ← Prev
+      </a>
+    ) : (
+      <span class="btn small" aria-disabled="true" style="opacity:.4">
+        ← Prev
+      </span>
+    )}
+    <span class="small">
+      Page {page} of {pages}
+    </span>
+    {page < pages ? (
+      <a class="btn small" href={href(page + 1)} rel="next">
+        Next →
+      </a>
+    ) : (
+      <span class="btn small" aria-disabled="true" style="opacity:.4">
+        Next →
+      </span>
+    )}
+  </nav>
+)}

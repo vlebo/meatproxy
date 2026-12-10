@@ -1,0 +1,80 @@
+---
+title: Core concepts
+description: The vocabulary of MeatProxy, including instances, families, regions, clusters, metrics, ticks and the control plane.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This page defines the terms used throughout the documentation. If a term means something different in your organisation, your organisation is probably right and we are probably being precise.
+
+## Meat instance
+
+A **meat instance** is a single provisioned human. It is the smallest unit of compute on MeatProxy and cannot be subdivided. Every instance has exactly one core; we have found that requests for a second core are best handled by provisioning a second instance and accepting the [communication overhead](/docs/clusters/management-overhead/).
+
+Instances have two identifier formats, depending on where they were created:
+
+| Surface | Format | Example |
+| --- | --- | --- |
+| Console and terminal | `meat-` followed by 4 hex characters | `meat-3fa1` |
+| REST API | `meat_` followed by 5 hex characters | `meat_8f92a` |
+
+The API validates ids against `^meat_[0-9a-f]{5}$`. The two namespaces are unrelated because the API is stateless and the console is local.
+
+## Instance type and family
+
+An **instance type** is a specification such as `h3.devops`. The prefix indicates the generation (`h1` to `h5`, roughly correlated with seniority and price), and the suffix indicates the specialisation. Types are grouped into eight **families**: General Purpose, Compute Optimized, Memory Optimized, Caffeine Optimized, Management Optimized, Legacy Systems, Creative Workloads and Spot Humans. See [Instance families](/docs/human-compute/instance-families/).
+
+## Pre-training and fine-tuning
+
+An instance arrives **pre-trained**. Pre-training (education) happens before provisioning, is paid for by the instance and is not refundable. **Fine-tuning** (training) happens after provisioning and is usually delivered as a slide deck. Fine-tuned instances become more valuable, which also makes them more likely to be provisioned by someone else.
+
+## Region and availability zone
+
+A **region** is a geographic location with its own operating hours, coffee and price multiplier. An **availability zone** is a part of a region with independent failure domains, such as the bar and the beer garden in `eu-west-pub-1`. There are nine regions, one of which (`moon-1`) is planned and cannot be provisioned. See [Regions](/docs/reference/regions/).
+
+## Meat cluster
+
+A **meat cluster** is a group of instances of one family in one region, managed as a unit with a desired replica count and optional autoscaling. In most organisations this is called a team. See [Meat clusters](/docs/clusters/meat-clusters/).
+
+## Control plane and data plane
+
+The **control plane** is management. It schedules workloads, sets priorities, and generates meetings. The **data plane** is everyone else, who process the workloads. Management-optimized instances (`h4.architect`, `h5.executive`, `h5.consultant`) operate in the control plane. A healthy deployment has a small control plane and a large data plane; see [Known issues](/docs/reference/known-issues/) for what happens otherwise.
+
+## Metrics
+
+Each instance reports ten metrics on a scale of 0 to 100:
+
+| Metric | Meaning |
+| --- | --- |
+| `brain` | CPU utilisation. Rises with workload; 0 while asleep |
+| `memory` | Short-term memory usage. Fills while working, cleared during sleep |
+| `caffeine` | Compute fuel level. Falls 2 points per tick while awake |
+| `motivation` | Willingness to process workloads |
+| `productivity` | Derived output rate, from type, state and the other metrics |
+| `stress` | Thermal load. At 95 the instance burns out |
+| `hunger` | Rises 1.5 per tick awake, 0.5 per tick asleep |
+| `meetingLoad` | 100 while in a meeting, otherwise 15 per meeting attended today |
+| `energy` | Battery. Restored by sleep |
+| `mood` | Derived from stress, hunger, motivation and energy |
+
+See [Monitoring](/docs/operations/monitoring/) for how these are computed and what thresholds to alert on.
+
+## Ticks
+
+The console simulation advances in **ticks**. One tick equals five simulated minutes. All timers in these docs are expressed in ticks: provisioning lasts 2, a meeting 6, lunch 3, and a holiday 24.
+
+## Lifecycle states
+
+An instance is always in exactly one of eleven states: `provisioning`, `running`, `sleeping`, `procrastinating`, `meeting`, `lunch`, `leave`, `burned_out`, `awaiting_coffee`, `resigned` and `decommissioned`. The last two are terminal. See [Instance lifecycle](/docs/human-compute/instance-lifecycle/).
+
+## Simulated, stateless and local
+
+<Aside type="note">
+Three words appear throughout these docs, and they mean specific things.
+
+- **Simulated**: every value is fictional. No humans exist behind the API.
+- **Stateless**: the REST API stores nothing. A human provisioned with `POST /api/v1/humans` is described and immediately forgotten.
+- **Local**: the console and terminal store your fleet in your browser's `localStorage`. Clearing site data is a regional outage with no recovery.
+</Aside>

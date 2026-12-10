@@ -1,0 +1,21 @@
+MeatProxy backend image: third-party notices
+=============================================
+
+MeatProxy's own code is MIT licensed (see LICENSE in the source repository). The container image also contains
+third-party software under its own licences. The complete list of every package and its licence is the CycloneDX
+SBOM attached to each GitHub release (sbom-backend.cdx.json).
+
+Components with copyleft or attribution terms
+---------------------------------------------
+
+psycopg, psycopg-binary (LGPL-3.0-only)
+    https://github.com/psycopg/psycopg
+    psycopg-binary bundles libpq and OpenSSL shared libraries. Both are separate Python packages that you may
+    replace with your own build (pip install psycopg[c]); source code is available at the link above.
+
+Debian packages of the base image (python:3.13-slim, Debian 13): GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, MPL-2.0
+(ca-certificates), CC-BY-3.0 (mawk) and others.
+    Each package's copyright and licence text is in the image at /usr/share/doc/<package>/copyright.
+    Source code: https://sources.debian.org/ (versions are listed in the SBOM).
+
+All other Python dependencies are under permissive licences (MIT, BSD, Apache-2.0, PSF).

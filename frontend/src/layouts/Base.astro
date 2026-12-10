@@ -1,0 +1,569 @@
+---
+import '../styles/global.css';
+import Logo from '../components/ui/Logo.astro';
+import { MAIN_NAV, NAV_GROUPS, SITE, REPORT_CATEGORIES } from '../data/site';
+import { cachedPublic } from '../lib/api';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  image?: string;
+  section?: string;
+}
+const { title, description = SITE.description, noindex = false, image = '/brand/og.png', section = '' } = Astro.props;
+const me = Astro.locals.me ?? { authenticated: false };
+// 10 s cache: an admin toggling maintenance sees it almost at once.
+const site = await cachedPublic<{ maintenance_mode: boolean }>('/site', 10_000);
+const fullTitle = title ? `${title} — MeatProxy` : 'MeatProxy — The Biological Internet';
+// Paginated pages are distinct documents: keep ?page= (only past page 1), drop every other parameter.
+const pageNo = Number(Astro.url.searchParams.get('page')) || 1;
+const canonical = new URL(Astro.url.pathname + (pageNo > 1 ? `?page=${pageNo}` : ''), Astro.site).href;
+const path = Astro.url.pathname;
+const active = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const theme = me.authenticated ? (({ day: 'day', night: 'night' } as Record<string, string>)[me.theme] ?? '') : '';
+---
+
+<!doctype html>
+<html
+  lang="en"
+  data-theme={theme || 'system'}
+  data-section={section}
+  data-member={me.authenticated ? '' : undefined}
+  data-verified={me.authenticated && me.verified ? '' : undefined}
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MeatProxy" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(image, Astro.site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {['space-grotesk-latin-700', 'ibm-plex-mono-latin-400', 'ibm-plex-mono-latin-600', 'ibm-plex-sans-latin-400'].map((f) => (
+      <link rel="preload" href={`/fonts/${f}-normal.woff2`} as="font" type="font/woff2" crossorigin />
+    ))}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="author" href="/humans.txt" />
+    <link rel="alternate" type="application/rss+xml" title="Meatspace threads" href="/api/v1/feeds/meatspace.xml" />
+    <link rel="alternate" type="application/rss+xml" title="The Wall" href="/api/v1/feeds/wall.xml" />
+    <meta name="theme-color" content="#20211e" />
+    <!-- Classic blocking script: applies the theme before first paint. A file, not inline, so the CSP needs no hash. -->
+    <script is:inline src="/theme-init.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    {site?.maintenance_mode && (
+      <div class="maint mono small" role="status">
+        <div class="wrap">Maintenance mode: posting is paused for a moment. Reading still works.</div>
+      </div>
+    )}
+    <header class="site">
+      <div class="wrap top row between">
+        <Logo />
+        <div class="row">
+          {!site?.maintenance_mode && (
+            <span class="status-dot mono small hide-sm" title="Biological network operational">
+              Operational
+            </span>
+          )}
+          <button type="button" class="btn small ghost" id="theme-toggle" aria-label="Switch theme">
+            ◐ <span class="theme-name" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="btn small menu-btn" aria-expanded="false" aria-controls="site-nav">
+            Menu
+          </button>
+        </div>
+      </div>
+      <nav id="site-nav" class="nav" aria-label="Main">
+        <div class="wrap row between">
+          <ul class="row main">
+            {MAIN_NAV.map((l) => (
+              <li>
+                <a href={l.href} aria-current={active(l.href) ? 'page' : undefined}>
+                  {l.label}
+                </a>
+              </li>
+            ))}
+            {NAV_GROUPS.map((g) => (
+              <li class="more">
+                <details>
+                  <summary aria-current={g.links.some((l) => active(l.href)) ? 'page' : undefined}>{g.label}</summary>
+                  <ul>
+                    {g.links.map((l) => (
+                      <li>
+                        <a href={l.href} aria-current={active(l.href) ? 'page' : undefined}>
+                          {l.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            ))}
+          </ul>
+          <ul class="row account">
+            {me.authenticated ? (
+              <>
+                <li>
+                  <a
+                    href="/signals"
+                    id="signals-link"
+                    aria-label={me.unread_signals ? `Signals, ${me.unread_signals} unread` : undefined}
+                  >
+                    Signals
+                    {me.unread_signals > 0 && (
+                      <span class="unread" aria-hidden="true">
+                        {me.unread_signals > 99 ? '99+' : me.unread_signals}
+                      </span>
+                    )}
+                  </a>
+                </li>
+                {/* Account links in one dropdown, so the bar fits on one row even with a long username. */}
+                <li class="more me">
+                  <details>
+                    <summary
+                      title={`@${me.username}`}
+                      aria-current={
+                        ['/settings', '/admin', `/meat/${me.username}`].some((h) => path.startsWith(h)) ? 'page' : undefined
+                      }
+                    >
+                      <span class="who">@{me.username}</span>
+                    </summary>
+                    <ul>
+                      <li>
+                        <a href={`/meat/${me.username}`}>My Meat ID</a>
+                      </li>
+                      <li>
+                        <a href="/settings/profile">Settings</a>
+                      </li>
+                      {(me.role === 'admin' || me.role === 'moderator') && (
+                        <li>
+                          <a href="/admin">Admin</a>
+                        </li>
+                      )}
+                      <li>
+                        <a href="/logout">Disconnect</a>
+                      </li>
+                    </ul>
+                  </details>
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <a href="/join" class="join">
+                    Join the Network
+                  </a>
+                </li>
+                <li>
+                  <a href={`/login?next=${encodeURIComponent(path + Astro.url.search)}`}>Login</a>
+                </li>
+              </>
+            )}
+          </ul>
+        </div>
+      </nav>
+      {me.authenticated && !me.verified && (
+        <div class="unverified mono small">
+          <div class="wrap">
+            Email verification required before you can transmit. Unfortunately, trust is not a protocol.{' '}
+            <button type="button" class="btn small" data-call="POST /auth/resend-verification" data-notify>
+              Resend email
+            </button>
+          </div>
+        </div>
+      )}
+    </header>
+    <main id="main" tabindex="-1">
+      <noscript>
+        <p class="wrap small mono">Reading works without JavaScript; posting, reacting and settings need it.</p>
+      </noscript>
+      <div class="wrap">
+        <slot />
+      </div>
+    </main>
+    <footer class="site">
+      <div class="stripes" aria-hidden="true"></div>
+      <div class="wrap foot small">
+        <nav class="links" aria-label="Footer">
+          <p>
+            <span class="label">Community</span>
+            <a href="/meatspace">Meatspace</a>
+            <a href="/wall">The Wall</a>
+            <a href="/guestbook">Guestbook</a>
+            <a href="/daily">Daily Check-in</a>
+            <a href="/meat/directory">Meat Directory</a>
+            <a href="/rules">Community rules</a>
+          </p>
+          <p>
+            <span class="label">Project</span>
+            <a href="/about">About</a>
+            <a href="/manifesto">Manifesto</a>
+            <a href="/changelog">Changelog</a>
+            <a href="/sitemap">Sitemap (human)</a>
+            <a href="/humans.txt">humans.txt</a>
+            {SITE.github && (
+              <a href={SITE.github} rel="noopener" class="gh">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="currentColor">
+                  <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
+                </svg>{' '}
+                Source on GitHub
+              </a>
+            )}
+            <a href="/privacy">Privacy</a>
+            <a href="/terms">Terms</a>
+          </p>
+          <p>
+            <span class="label">Elsewhere</span>
+            <a href="/webring">Webring</a>
+            <a href="/buttons">Website buttons</a>
+            <a href="/archive">Human Archive</a>
+            <a href="/random">Take me somewhere weird</a>
+            <a href="/api/v1/feeds/meatspace.xml">RSS: threads</a>
+            <a href="/api/v1/feeds/wall.xml">RSS: Wall</a>
+          </p>
+        </nav>
+      </div>
+    </footer>
+
+    {me.authenticated && (
+      <dialog id="report-dialog" aria-labelledby="report-title">
+        <form method="post" data-api="/reports" data-method="POST" data-reset class="panel" style="border:0">
+          <div class="bar">
+            <span id="report-title">Human Error Report</span>
+            <button type="button" class="btn small ghost" data-close-dialog aria-label="Close">
+              ✕
+            </button>
+          </div>
+          <div class="body">
+            <p class="small muted">Reports go to the Meatkeepers. Your identity is never shown to the reported human.</p>
+            <input type="hidden" name="target_type" />
+            <input type="hidden" name="target_id" />
+            <div class="field">
+              <label for="r-cat">Category</label>
+              <select id="r-cat" name="category">
+                {REPORT_CATEGORIES.map(([v, l]) => (
+                  <option value={v}>{l}</option>
+                ))}
+              </select>
+            </div>
+            <div class="field">
+              <label for="r-note">Optional explanation</label>
+              <textarea id="r-note" name="note" maxlength="1000"></textarea>
+            </div>
+            <p class="form-error" data-error role="alert"></p>
+            <p class="form-ok" data-ok role="status"></p>
+            <button class="btn primary" type="submit">
+              Send report
+            </button>
+          </div>
+        </form>
+      </dialog>
+    )}
+
+    <script>
+      import { enhance } from '../lib/enhance';
+      import { call } from '../lib/client';
+      enhance();
+
+      const root = document.documentElement;
+      const order = ['system', 'day', 'night'];
+      const names: Record<string, string> = { system: 'System', day: 'Day Shift', night: 'Night Shift' };
+      document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const next = order[(order.indexOf(root.dataset.theme || 'system') + 1) % order.length]!;
+        root.dataset.theme = next;
+        try {
+          localStorage.setItem('mp-theme', next);
+        } catch {} // storage blocked: the choice lasts this page
+        document.getElementById('theme-toggle')!.setAttribute('aria-label', `Switch theme (current: ${names[next]})`);
+        // Members' saved theme is applied server-side on every page, so the choice has to be saved there too.
+        if (root.dataset.member !== undefined) call('PATCH', '/me/preferences', { theme: next }).catch(() => {});
+      });
+
+      // "More" menu: close on outside click or Escape.
+      // Nav dropdowns: one open at a time; a click elsewhere or Escape closes them.
+      const menus = [...document.querySelectorAll<HTMLDetailsElement>('.more details')];
+      menus.forEach((m) =>
+        m.addEventListener('toggle', () => {
+          if (m.open)
+            menus.forEach((o) => {
+              if (o !== m) o.open = false;
+            });
+        }),
+      );
+      document.addEventListener('click', (e) =>
+        menus.forEach((m) => {
+          if (m.open && !m.contains(e.target as Node)) m.open = false;
+        }),
+      );
+      document.addEventListener('keydown', (e) => {
+        const m = menus.find((x) => x.open);
+        if (e.key === 'Escape' && m) {
+          m.open = false;
+          m.querySelector('summary')?.focus();
+        }
+      });
+
+      const menu = document.querySelector<HTMLButtonElement>('.menu-btn');
+      menu?.addEventListener('click', () => {
+        const open = menu.getAttribute('aria-expanded') !== 'true';
+        menu.setAttribute('aria-expanded', String(open));
+        document.getElementById('site-nav')!.classList.toggle('open', open);
+      });
+
+      // Konami code => CRT mode (toggles; persisted).
+      const code = [
+        'ArrowUp',
+        'ArrowUp',
+        'ArrowDown',
+        'ArrowDown',
+        'ArrowLeft',
+        'ArrowRight',
+        'ArrowLeft',
+        'ArrowRight',
+        'b',
+        'a',
+      ];
+      let pos = 0;
+      addEventListener('keydown', (e) => {
+        pos = e.key === code[pos] ? pos + 1 : e.key === code[0] ? 1 : 0;
+        if (pos === code.length) {
+          pos = 0;
+          const on = root.dataset.crt !== 'on';
+          if (on) root.dataset.crt = 'on';
+          else delete root.dataset.crt;
+          try {
+            localStorage.setItem('mp-crt', on ? 'on' : 'off');
+          } catch {}
+        }
+      });
+
+      console.log('%cMEATPROXY BIOLOGICAL NETWORK', 'font:700 16px monospace;background:#d6f451;color:#20211e;padding:4px 8px');
+      console.log('WARNING:\nYou appear to be a developer.\n\nHave you considered going outside?\n\nNo? Understandable.');
+    </script>
+    <style>
+      .maint {
+        background: var(--warn);
+        color: #20211e;
+        padding: 0.35rem 0;
+        border-bottom: 1px solid #20211e;
+      }
+      header.site {
+        background: var(--surface);
+        border-bottom: 2px solid var(--border);
+      }
+      .top {
+        padding: 0.6rem 1rem;
+      }
+      .nav {
+        border-top: 1px solid var(--border);
+      }
+      .nav ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        gap: 0;
+      }
+      .nav a {
+        display: block;
+        padding: 0.55rem 0.7rem;
+        font: 600 0.8rem/1 var(--f-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        text-decoration: none;
+        color: var(--ink);
+        border-right: 1px solid var(--border-soft);
+      }
+      .nav .main li:first-child a {
+        border-left: 1px solid var(--border-soft);
+      }
+      .nav a[aria-current='page'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .nav a.join {
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .unread {
+        display: inline-block;
+        margin-left: 0.4em;
+        padding: 0 0.35em;
+        min-width: 1.3em;
+        text-align: center;
+        background: var(--meat-raw);
+        color: #fff;
+        font-size: 0.7rem;
+        line-height: 1.4;
+      }
+      .more {
+        position: relative;
+      }
+      .more summary {
+        list-style: none;
+        cursor: pointer;
+        padding: 0.55rem 0.7rem;
+        font: 600 0.8rem/1 var(--f-mono);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-right: 1px solid var(--border-soft);
+      }
+      .more summary::-webkit-details-marker {
+        display: none;
+      }
+      .more summary::after {
+        content: ' ▾';
+      }
+      .more summary[aria-current='page'] {
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .more details[open] summary {
+        background: var(--bg-2);
+      }
+      .more ul {
+        position: absolute;
+        z-index: 20;
+        left: 0;
+        top: 100%;
+        min-width: 14rem;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: 4px 4px 0 var(--border);
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .more.me ul {
+        left: auto;
+        right: 0;
+        min-width: 11rem;
+      } /* opens leftwards: it sits at the right edge */
+      .more.me .who {
+        display: inline-block;
+        max-width: 14ch;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
+      }
+      .more ul a {
+        border: 0 !important;
+        border-bottom: 1px solid var(--border-soft) !important;
+      }
+      .menu-btn {
+        display: none;
+      }
+      /* Label comes from data-theme (set before paint), so the header never shifts. */
+      .theme-name {
+        display: inline-block;
+        width: 12.5ch;
+        text-align: left;
+        white-space: nowrap;
+      }
+      .theme-name::after {
+        content: 'System';
+      }
+      :global([data-theme='day']) .theme-name::after {
+        content: 'Day Shift';
+      }
+      :global([data-theme='night']) .theme-name::after {
+        content: 'Night Shift';
+      }
+      .unverified {
+        background: var(--warn);
+        color: #20211e;
+        padding: 0.4rem 0;
+        border-top: 1px solid #20211e;
+      }
+      footer.site .gh svg {
+        vertical-align: -2px;
+      }
+      footer.site {
+        border-top: 2px solid var(--border);
+        background: var(--surface);
+        margin-top: 2rem;
+      }
+      /* Compact on purpose: one wrapping line per link group. */
+      .foot {
+        padding: 1rem;
+        display: grid;
+        gap: 0.7rem;
+      }
+      .links {
+        display: grid;
+        gap: 0.3rem;
+      }
+      .links p {
+        margin: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.15rem 0.9rem;
+        align-items: baseline;
+      }
+      .links .label {
+        width: 6.5rem;
+        margin: 0;
+      }
+      @media (max-width: 600px) {
+        .links .label {
+          width: 100%;
+        }
+      }
+      @media (max-width: 860px) {
+        .hide-sm {
+          display: none;
+        }
+        .theme-name {
+          display: none;
+        }
+        .top {
+          flex-wrap: nowrap;
+        }
+        .menu-btn {
+          display: inline-flex;
+        }
+        .nav {
+          display: none;
+        }
+        .nav.open {
+          display: block;
+        }
+        .nav ul {
+          flex-direction: column;
+          align-items: stretch;
+          width: 100%;
+        }
+        .nav .wrap {
+          flex-direction: column;
+          align-items: stretch;
+          padding: 0;
+        }
+        .nav a {
+          border: 0 !important;
+          border-bottom: 1px solid var(--border-soft) !important;
+          padding: 0.8rem 1rem;
+        }
+        .more summary {
+          padding: 0.8rem 1rem;
+          border: 0;
+          border-bottom: 1px solid var(--border-soft);
+        }
+        .more details > ul {
+          position: static;
+          box-shadow: none;
+          border: 0;
+          padding-left: 1rem;
+        }
+      }
+    </style>
+  </body>
+</html>

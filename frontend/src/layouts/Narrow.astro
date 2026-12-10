@@ -1,0 +1,25 @@
+---
+import Base from './Base.astro';
+const { title, kicker, heading, noindex = true, description } = Astro.props;
+---
+
+<Base title={title} noindex={noindex} description={description}>
+  <div class="narrow">
+    <div class="panel" style="box-shadow:6px 6px 0 var(--border)">
+      <div class="bar">
+        <span>{kicker}</span>
+        <span class="dots" aria-hidden="true"></span>
+      </div>
+      <div class="body">
+        <h1 style="font-size:clamp(1.6rem,4vw,2.4rem)">{heading}</h1>
+        <slot />
+      </div>
+    </div>
+  </div>
+</Base>
+<style>
+  .narrow {
+    max-width: 560px;
+    margin: 1.5rem auto;
+  }
+</style>

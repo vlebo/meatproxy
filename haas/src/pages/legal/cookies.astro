@@ -1,0 +1,38 @@
+---
+import { url } from '~/lib/url';
+import PageLayout from '~/layouts/PageLayout.astro';
+---
+
+<PageLayout
+  title="Cookie Policy"
+  description="MeatProxy sets no cookies. Cookies are primarily used to maintain biological morale."
+  eyebrow="LEGAL // COOKIES"
+  heading="Cookie Policy"
+  lede="Cookies are primarily used to maintain biological morale."
+>
+  <article class="wrap prose-mp py-14">
+    <h2>Digital cookies</h2>
+    <p>
+      This website does not set any cookies. That is why there is no cookie banner: there is nothing to consent to. Preferences
+      and simulation data live in your browser's localStorage, as described in the{' '}
+      <a href={url('/legal/privacy')}>Privacy Policy</a>.
+    </p>
+    <h2>Biological cookies</h2>
+    <p>Biological cookies are deployed in all regions to maintain instance morale. Categories:</p>
+    <ul>
+      <li>
+        <strong>Strictly necessary:</strong> chocolate chip, deployed at 15:00 to prevent the post-lunch outage.
+      </li>
+      <li>
+        <strong>Performance:</strong> oatmeal, marketed as healthy, measurably not.
+      </li>
+      <li>
+        <strong>Functional:</strong> whatever was left in the kitchen after the all-hands.
+      </li>
+      <li>
+        <strong>Targeting:</strong> birthday cake, aimed at a specific instance, consumed by all instances.
+      </li>
+    </ul>
+    <p>Biological cookies cannot be declined. Instances have tried.</p>
+  </article>
+</PageLayout>

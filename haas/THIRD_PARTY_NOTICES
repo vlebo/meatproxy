@@ -1,0 +1,29 @@
+Human as a Service (MeatProxy HaaS) image: third-party notices
+==============================================================
+
+MeatProxy's own code is MIT licensed (see LICENSE in the source repository). The container image also contains
+third-party software under its own licences. The complete list of every package and its licence is the CycloneDX
+SBOM attached to each GitHub release (sbom-haas.cdx.json).
+
+Components with copyleft or attribution terms
+---------------------------------------------
+
+@img/sharp-libvips-* (LGPL-3.0-or-later): prebuilt libvips used by sharp at build time.
+    https://github.com/lovell/sharp-libvips (source and build scripts)
+    It is a separate shared library in node_modules/@img/ and can be replaced with your own build.
+
+lightningcss and lightningcss-* platform packages (MPL-2.0)
+    https://github.com/parcel-bundler/lightningcss
+
+caniuse-lite (CC-BY-4.0): browser support data by Alexis Deveria and contributors, https://caniuse.com
+    https://github.com/browserslist/caniuse-lite
+
+@fontsource/space-grotesk, @fontsource/ibm-plex-mono, @fontsource/ibm-plex-sans: SIL Open Font License 1.1.
+    The licence text is in node_modules/@fontsource/<family>/LICENSE.
+
+Alpine packages of the base image (node:24-alpine): busybox, apk-tools, alpine-baselayout, scanelf (GPL-2.0),
+libgcc, libstdc++, libatomic (GPL-2.0-or-later AND LGPL-2.1-or-later),
+ca-certificates-bundle (MPL-2.0) and others.
+    Source code: https://gitlab.alpinelinux.org/alpine/aports (versions are listed in the SBOM).
+
+All other npm dependencies are under permissive licences (MIT, ISC, BSD, Apache-2.0).

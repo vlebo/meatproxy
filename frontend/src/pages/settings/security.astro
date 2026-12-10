@@ -1,0 +1,157 @@
+---
+import Settings from '../../layouts/Settings.astro';
+import { api } from '../../lib/api';
+import type { Appeal, Session } from '../../lib/types';
+import { date, ago } from '../../lib/format';
+const me = Astro.locals.me as Extract<App.Locals['me'], { authenticated: true }>;
+const [sessions, appeals] = await Promise.all([api<Session[]>(Astro, '/me/sessions'), api<Appeal[]>(Astro, '/me/appeals')]);
+---
+
+<Settings title="Security">
+  {Astro.url.searchParams.get('email_changed') === '1' && (
+    <p class="small mono" role="status">
+      Email address changed. It is shown below.
+    </p>
+  )}
+  <div class="panel">
+    <div class="bar">
+      <span>Account</span>
+    </div>
+    <div class="body small">
+      <p>
+        Email: <strong>{me.email}</strong>{' '}
+        {me.verified ? (
+          <span class="tag lime">verified</span>
+        ) : (
+          <>
+            <span class="tag warn">unverified</span>{' '}
+            <button type="button" class="btn small" data-call="POST /auth/resend-verification" data-notify>
+              Resend verification
+            </button>
+          </>
+        )}
+      </p>
+      {me.posting_restricted_until && <p class="tag warn">Posting restricted until {date(me.posting_restricted_until)}.</p>}
+    </div>
+  </div>
+  <form method="post" data-api="/me/email" data-method="POST" data-reset class="panel">
+    <div class="bar">
+      <span>Change email</span>
+    </div>
+    <div class="body">
+      <div class="field">
+        <label for="ce-e">New email address</label>
+        <input id="ce-e" name="email" type="email" required autocomplete="email" />
+      </div>
+      <div class="field">
+        <label for="ce-p">Current password</label>
+        <input id="ce-p" name="password" type="password" required autocomplete="current-password" />
+      </div>
+      <p class="form-error" data-error></p>
+      <p class="form-ok" data-ok></p>
+      <button class="btn" type="submit">
+        Send confirmation link
+      </button>{' '}
+      <span class="small muted">Your email changes only after you click the link sent to the new address.</span>
+    </div>
+  </form>
+  <form method="post" data-api="/me/password" data-method="POST" data-reset class="panel">
+    <div class="bar">
+      <span>Change password</span>
+    </div>
+    <div class="body">
+      <div class="field">
+        <label for="cp-c">Current password</label>
+        <input id="cp-c" name="current_password" type="password" required autocomplete="current-password" />
+      </div>
+      <div class="field">
+        <label for="cp-n">New password</label>
+        <input id="cp-n" name="new_password" type="password" required minlength="10" autocomplete="new-password" />
+      </div>
+      <p class="form-error" data-error></p>
+      <p class="form-ok" data-ok></p>
+      <button class="btn" type="submit">
+        Change password
+      </button>{' '}
+      <span class="small muted">Other sessions are disconnected.</span>
+    </div>
+  </form>
+  <div class="panel">
+    <div class="bar">
+      <span>Active sessions</span>
+    </div>
+    <div class="body">
+      <table>
+        <thead>
+          <tr>
+            <th>Device</th>
+            <th>Created</th>
+            <th>Last used</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {sessions.map((s) => (
+            <tr>
+              <td class="small">
+                {s.user_agent || 'Unknown device'} {s.current && <span class="tag lime">this one</span>}
+              </td>
+              <td class="mono small">{date(s.created_at)}</td>
+              <td class="mono small">{s.last_used_at ? ago(s.last_used_at) : '—'}</td>
+              <td>
+                {!s.current && (
+                  <button type="button" class="btn small" data-call={`DELETE /me/sessions/${s.id}`}>
+                    Revoke
+                  </button>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="bar">
+      <span>Appeals</span>
+    </div>
+    <div class="body">
+      <p class="small">
+        If a Meatkeeper restricted your account, you can ask an administrator to review it. Appeals are private.
+      </p>
+      {appeals.map((a) => (
+        <p class="small">
+          <span class="tag">
+            {(
+              { open: 'open', upheld: 'rejected: decision stands', overturned: 'accepted: decision reversed' } as Record<
+                string,
+                string
+              >
+            )[a.status] ?? a.status}
+          </span>{' '}
+          {date(a.created_at)}: {a.body}
+          {a.decision && (
+            <>
+              <br />
+              <em>Decision: {a.decision}</em>
+            </>
+          )}
+        </p>
+      ))}
+      {!me.verified ? (
+        <p class="small muted">Verify your email (above) before submitting an appeal.</p>
+      ) : (
+        <form method="post" data-api="/appeals" data-method="POST" data-reload>
+          <div class="field">
+            <label for="ap">Request review</label>
+            <textarea id="ap" name="body" minlength="10" maxlength="2000" rows="3" required></textarea>
+          </div>
+          <p class="form-error" data-error></p>
+          <button class="btn small" type="submit">
+            Submit appeal
+          </button>
+        </form>
+      )}
+    </div>
+  </div>
+</Settings>

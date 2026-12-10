@@ -1,0 +1,47 @@
+---
+import PageLayout from '~/layouts/PageLayout.astro';
+import { releases } from '~/data/changelog';
+
+const kindLabel = { added: 'Added', changed: 'Changed', known: 'Known issue', removed: 'Removed' } as const;
+const kindTone = {
+  added: 'bg-accent text-on-accent',
+  changed: 'bg-bg-2',
+  known: 'bg-warn text-on-accent',
+  removed: 'bg-err text-bg',
+} as const;
+---
+
+<PageLayout
+  title="Changelog"
+  description="Release notes for humanity, from Human v1.0 (consciousness, mortality) to MeatProxy v0.0.1. Human v2.0 is delayed indefinitely."
+  eyebrow="COMPANY // CHANGELOG"
+  heading="Release notes for humanity."
+  lede="Semantic versioning was introduced retroactively. Several releases are disputed by historians."
+>
+  <section class="wrap py-16">
+    <ol class="space-y-8">
+      {releases.map((r) => (
+        <li class="grid gap-4 md:grid-cols-[14rem_1fr]">
+          <div class="md:sticky md:top-24 md:self-start">
+            <h2 class="font-mono text-lg font-bold">{r.version}</h2>
+            <p class="font-mono text-xs text-ink-2">{r.date}</p>
+            {r.tag === 'delayed' && <span class="tag mt-2 bg-err text-bg">Delayed</span>}
+            {r.tag === 'current' && <span class="tag mt-2 bg-accent text-on-accent">Current</span>}
+            {r.tag === 'major' && <span class="tag mt-2">Major</span>}
+          </div>
+          <div class="panel p-5">
+            {r.note && <p class="mb-4 border-l-4 border-err pl-3 text-sm">{r.note}</p>}
+            <ul class="space-y-2">
+              {r.changes.map((c) => (
+                <li class="flex items-start gap-3">
+                  <span class:list={['tag flex-none !border-line', kindTone[c.kind]]}>{kindLabel[c.kind]}</span>
+                  <span>{c.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+</PageLayout>

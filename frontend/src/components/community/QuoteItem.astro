@@ -1,0 +1,49 @@
+---
+import Reactions from '../ui/Reactions.astro';
+import { date, pad6 } from '../../lib/format';
+const { q, link = true } = Astro.props;
+const me = Astro.locals.me;
+---
+
+<article class="quote panel" id={`q-${q.number}`}>
+  <div class="bar">
+    <span>
+      {link ? <a href={`/meatspace/quotes/${q.number}`}>MEATQUOTE #{pad6(q.number)}</a> : <>MEATQUOTE #{pad6(q.number)}</>}
+      {q.context && <span class="muted"> · {q.context}</span>}
+    </span>
+    <span>{date(q.created_at)}</span>
+  </div>
+  <div class="body">
+    <pre class="log">{q.body}</pre>
+    <Reactions type="quote" id={q.id} reactions={q.reactions} />
+    <p class="row small mono muted" style="margin:.4rem 0 0">
+      {q.contributor ? (
+        <>
+          submitted by{' '}
+          {q.contributor.username ? <a href={`/meat/${q.contributor.username}`}>{q.contributor.username}</a> : 'Former Human'}
+        </>
+      ) : (
+        <>submitted anonymously</>
+      )}
+      {me.authenticated && (
+        <button type="button" class="btn small ghost" data-report={`quote:${q.id}`}>
+          Report
+        </button>
+      )}
+    </p>
+  </div>
+</article>
+<style>
+  .log {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 0.9rem/1.55 var(--f-mono);
+    background: var(--term-bg);
+    color: var(--term-ink);
+    padding: 0.8rem 1rem;
+  }
+  .bar a {
+    color: inherit;
+  }
+</style>

@@ -1,0 +1,60 @@
+---
+import { REACTIONS, REACTION_ICONS } from '../../data/site';
+import { cachedPublic } from '../../lib/api';
+const { type, id, reactions = { counts: {}, mine: [] } } = Astro.props;
+const me = Astro.locals.me;
+const can = me.authenticated && me.verified;
+const all = Object.keys(REACTIONS);
+// Only reactions this post already has are shown; the rest sit behind "+ React" for members who can react.
+const used = all.filter((k) => (reactions.counts[k] ?? 0) > 0 || reactions.mine.includes(k));
+// Offer only what the admin left enabled (the backend refuses the rest); existing counts still show.
+const enabled = can
+  ? Object.keys((await cachedPublic<{ reactions: Record<string, string> }>('/catalog'))?.reactions ?? REACTIONS)
+  : [];
+const rest = all.filter((k) => enabled.includes(k) && !used.includes(k));
+const groups = [used, rest];
+---
+
+{(used.length > 0 || can) && (
+  <div class="reactions" aria-label="Reactions">
+    {groups.map((keys, i) => {
+      const buttons = keys.map((k) => (
+        <button
+          type="button"
+          class="reaction"
+          data-react={can ? `${type}:${id}:${k}` : undefined}
+          disabled={!can}
+          aria-pressed={reactions.mine.includes(k) ? 'true' : 'false'}
+          title={REACTIONS[k]}
+        >
+          <span aria-hidden="true">{REACTION_ICONS[k]}</span> {REACTIONS[k]} <span class="n">{reactions.counts[k] ?? 0}</span>
+        </button>
+      ));
+      return i === 0
+        ? buttons
+        : can && (
+            <details class="react-more">
+              <summary class="reaction">+ React</summary>
+              <div class="reactions">{buttons}</div>
+            </details>
+          );
+    })}
+  </div>
+)}
+<style>
+  .react-more > summary {
+    list-style: none;
+  }
+  .react-more > summary::-webkit-details-marker {
+    display: none;
+  }
+  .react-more[open] > summary {
+    background: var(--surface);
+  }
+  .react-more > .reactions {
+    margin-top: 0.3rem;
+  }
+  .react-more:not(:has(button)) {
+    display: none;
+  } /* every reaction already in use */
+</style>

@@ -1,0 +1,21 @@
+---
+interface Props {
+  num: string;
+  label: string;
+  title: string;
+  id?: string;
+  class?: string;
+}
+const { num, label, title, id, class: cls = '' } = Astro.props;
+---
+
+<div class:list={['mb-10 max-w-3xl', cls]}>
+  <p class="label flex items-center gap-3">
+    <span class="bg-ink px-1.5 py-0.5 text-bg">{num}</span>
+    {label}
+  </p>
+  <h2 id={id} class="mt-4 text-4xl md:text-5xl">
+    {title}
+  </h2>
+  <slot />
+</div>

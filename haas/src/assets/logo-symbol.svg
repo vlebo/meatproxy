@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="MeatProxy">
+  <g fill="#20211E">
+    <rect x="9" y="1" width="2" height="4"/><rect x="15" y="1" width="2" height="4"/><rect x="21" y="1" width="2" height="4"/>
+    <rect x="9" y="27" width="2" height="4"/><rect x="15" y="27" width="2" height="4"/><rect x="21" y="27" width="2" height="4"/>
+    <rect x="1" y="9" width="4" height="2"/><rect x="1" y="15" width="4" height="2"/><rect x="1" y="21" width="4" height="2"/>
+    <rect x="27" y="9" width="4" height="2"/><rect x="27" y="15" width="4" height="2"/><rect x="27" y="21" width="4" height="2"/>
+    <rect x="5" y="5" width="22" height="22"/>
+  </g>
+  <g fill="#D6F451">
+    <rect x="8.5" y="8.5" width="3" height="15"/><rect x="20.5" y="8.5" width="3" height="15"/>
+    <rect x="11.5" y="11.5" width="3" height="3"/><rect x="17.5" y="11.5" width="3" height="3"/>
+    <rect x="14.5" y="14.5" width="3" height="3"/>
+  </g>
+  <rect x="24" y="6" width="2" height="2" fill="#C75D42"/>
+</svg>

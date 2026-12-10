@@ -1,0 +1,65 @@
+---
+import Base from './Base.astro';
+const { title } = Astro.props;
+const path = Astro.url.pathname;
+const tabs = [
+  ['/settings/profile', 'Profile / Meat ID'],
+  ['/settings/page', 'MeatPage'],
+  ['/settings/appearance', 'Appearance'],
+  ['/settings/notifications', 'Signals'],
+  ['/settings/security', 'Security'],
+  ['/settings/privacy', 'Privacy & data'],
+  ['/settings/bookmarks', 'Bookmarks'],
+];
+---
+
+<Base title={`Settings: ${title}`} noindex>
+  <p class="label">SETTINGS // BIOLOGICAL CONFIGURATION</p>
+  <h1>{title}</h1>
+  <div class="settings">
+    <nav class="panel" aria-label="Settings sections">
+      <ul>
+        {tabs.map(([h, l]) => (
+          <li>
+            <a href={h} aria-current={path === h ? 'page' : undefined}>
+              {l}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+    <div class="stack">
+      <slot />
+    </div>
+  </div>
+</Base>
+<style>
+  .settings {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  li a {
+    display: block;
+    padding: 0.55rem 0.9rem;
+    font: 0.85rem var(--f-mono);
+    text-decoration: none;
+    color: var(--ink);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  li a[aria-current='page'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+  @media (max-width: 760px) {
+    .settings {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { PUBLIC_ROUTES } from '../data/routes';
+import { SITE } from '../data/site';
+---
+
+<Prose title="Sitemap" kicker="SITEMAP // FOR HUMANS" description="Every public page on MeatProxy, in a list.">
+  <ul>
+    {PUBLIC_ROUTES.map(([p, l]) => (
+      <li>
+        <a href={p}>{l}</a> <span class="mono small muted">{p}</span>
+      </li>
+    ))}
+    <li>
+      <a href={SITE.haasUrl}>Human as a Service (fictional)</a>
+    </li>
+  </ul>
+  <h2>Feeds</h2>
+  <ul>
+    {[
+      ['meatspace', 'All threads'],
+      ['wall', 'The Wall'],
+      ['daily', 'Daily questions'],
+      ['archive', 'Human Archive'],
+    ].map(([f, l]) => (
+      <li>
+        <a href={`/api/v1/feeds/${f}.xml`}>{l} (RSS)</a>
+      </li>
+    ))}
+  </ul>
+  <p class="small muted">There are also a few secret pages. They are not on this list, which is what makes them secret.</p>
+</Prose>

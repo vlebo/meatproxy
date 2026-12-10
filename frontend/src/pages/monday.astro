@@ -1,0 +1,37 @@
+---
+import Prose from '../layouts/Prose.astro';
+const tl = [
+  ['09:00', 'Engineers identified Monday as the root cause.'],
+  ['09:15', 'Caffeine mitigation initiated.'],
+  ['10:30', 'Some instances recovered.'],
+  ['12:00', 'Incident response entered a scheduled lunch window.'],
+  ['17:00', 'Engineers decided to revisit the issue tomorrow.'],
+];
+---
+
+<Prose title="Incident report: Monday" kicker="POSTMORTEM // FICTIONAL // RECURRING" noindex>
+  <p>
+    <span class="tag meat">Major outage</span> <span class="tag fiction">satire</span>
+  </p>
+  <table>
+    <tbody>
+      {tl.map(([t, e]) => (
+        <tr>
+          <th scope="row" class="mono">
+            {t}
+          </th>
+          <td>{e}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <h2>Root cause</h2>
+  <p>Monday.</p>
+  <h2>Action items</h2>
+  <ul>
+    <li>Move Monday to Tuesday. (Rejected: Tuesday would become Monday.)</li>
+    <li>Increase caffeine reserves by 40%.</li>
+    <li>Schedule a meeting about it. On Monday.</li>
+  </ul>
+  <p class="small muted">This incident recurs weekly. It says nothing about this website's real availability.</p>
+</Prose>

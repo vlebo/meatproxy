@@ -1,0 +1,97 @@
+---
+// Original schematic of a human as a biological computing system, styled as a CRT engineering diagram.
+const labels: { text: string; x: number; y: number; px: number; py: number; side: 'l' | 'r' }[] = [
+  { text: 'BIOLOGICAL PROCESSING UNIT', x: 14, y: 34, px: 236, py: 62, side: 'l' },
+  { text: 'UNRELIABLE SHORT-TERM MEMORY', x: 14, y: 70, px: 226, py: 84, side: 'l' },
+  { text: 'VISUAL INPUT SUBSYSTEM', x: 14, y: 106, px: 247, py: 96, side: 'l' },
+  { text: 'EMOTIONAL PROCESSING MODULE', x: 14, y: 196, px: 248, py: 186, side: 'l' },
+  { text: 'EMERGENCY SNACK STORAGE', x: 14, y: 282, px: 232, py: 268, side: 'l' },
+  { text: 'NATIVE LOCOMOTION', x: 14, y: 400, px: 240, py: 384, side: 'l' },
+  { text: 'ACOUSTIC INPUT SUBSYSTEM', x: 506, y: 70, px: 301, py: 98, side: 'r' },
+  { text: 'SPEECH OUTPUT INTERFACE', x: 506, y: 128, px: 264, py: 122, side: 'r' },
+  { text: 'CAFFEINE INJECTION PORT', x: 506, y: 186, px: 356, py: 214, side: 'r' },
+  { text: 'LEGACY SPINAL BUS', x: 506, y: 262, px: 262, py: 240, side: 'r' },
+];
+---
+
+<figure class="panel overflow-hidden shadow-[6px_6px_0_var(--mp-border)]">
+  <div class="panel-head">
+    <span>FIG. 1 — H2.STANDARD, FRONT ELEVATION</span>
+    <span class="hidden sm:inline">REV 300000BC</span>
+  </div>
+  <div class="crt relative bg-[#151714]">
+    <!-- artwork in light lines: stays dark in both themes -->
+    <svg viewBox="0 0 520 440" class="block w-full" role="img" aria-labelledby="schem-title schem-desc">
+      <title id="schem-title">Schematic of a human as a computer</title>
+      <desc id="schem-desc">
+        A technical drawing of a human figure with labelled components: biological processing unit, unreliable short-term memory,
+        visual and acoustic input subsystems, speech output interface, caffeine injection port, emotional processing module,
+        legacy spinal bus, emergency snack storage and native locomotion.
+      </desc>
+      <defs>
+        <pattern id="g" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M20 0H0V20" fill="none" stroke="#D6F451" stroke-opacity=".07"></path>
+        </pattern>
+      </defs>
+      <rect width="520" height="440" fill="url(#g)"></rect>
+
+      <g fill="none" stroke="#EAE6DA" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <!-- head -->
+        <circle cx="262" cy="96" r="38"></circle>
+        <path d="M226 84 q6-30 36-34" stroke="#D6F451" stroke-dasharray="3 3"></path>
+        <circle cx="249" cy="96" r="3.5"></circle>
+        <circle cx="275" cy="96" r="3.5"></circle>
+        <path d="M252 120 h20"></path>
+        <path d="M300 88 q8 10 0 20"></path>
+        <path d="M224 88 q-8 10 0 20"></path>
+        <!-- neck + torso -->
+        <path d="M252 134 v14 M272 134 v14"></path>
+        <rect x="214" y="148" width="96" height="130"></rect>
+        <path d="M262 150 v126" stroke="#D6F451" stroke-dasharray="2 4"></path>
+        <rect x="236" y="176" width="22" height="20" stroke="#C75D42"></rect>
+        <path d="M240 186 h4 l3 -6 l4 12 l3 -6 h4" stroke="#C75D42"></path>
+        <rect x="222" y="258" width="22" height="16"></rect>
+        <!-- arms -->
+        <path d="M214 156 l-34 70 l8 56"></path>
+        <path d="M310 156 l34 56"></path>
+        <!-- coffee cup in hand -->
+        <path d="M344 212 h22 v24 a6 6 0 0 1-6 6 h-10 a6 6 0 0 1-6-6 z" stroke="#D6F451"></path>
+        <path d="M366 218 h5 a5 5 0 0 1 0 10 h-5" stroke="#D6F451"></path>
+        <path d="M350 204 q3-6 0-10 M358 204 q3-6 0-10" stroke="#A2A699"></path>
+        <!-- legs -->
+        <path d="M230 278 l-8 130 h-18 M294 278 l8 130 h18"></path>
+        <path d="M262 278 v20"></path>
+      </g>
+
+      <g font-family="IBM Plex Mono, monospace" font-size="10" fill="#EAE6DA" letter-spacing=".04em">
+        {labels.map((l) => (
+          <g>
+            <path
+              d={l.side === 'l' ? `M${l.x} ${l.y + 5} H170 L${l.px} ${l.py}` : `M${l.x} ${l.y + 5} H360 L${l.px} ${l.py}`}
+              fill="none"
+              stroke="#A2A699"
+              stroke-width=".8"
+            />
+            <circle cx={l.px} cy={l.py} r="2.4" fill="#D6F451" />
+            <text x={l.x} y={l.y} text-anchor={l.side === 'l' ? 'start' : 'end'}>
+              {l.text}
+            </text>
+          </g>
+        ))}
+      </g>
+      <text x="14" y="428" font-family="IBM Plex Mono, monospace" font-size="9" fill="#A2A699">
+        SCALE 1:1 · NOT TO BE OPENED · NO USER-SERVICEABLE PARTS
+      </text>
+    </svg>
+  </div>
+</figure>
+
+<style>
+  .crt::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 1px, transparent 1px 3px);
+  }
+</style>

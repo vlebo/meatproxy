@@ -1,0 +1,80 @@
+---
+import Prose from '../layouts/Prose.astro';
+import { SITE } from '../data/site';
+---
+
+<Prose
+  title="About MeatProxy"
+  kicker="ABOUT // WHAT IS THIS PLACE"
+  description="A sysadmin of twenty-something years, a small server and a website for humans."
+>
+  <p class="lead">
+    Twenty-something years ago I racked my first server and the Internet was a weird place. Personal homepages with "under
+    construction" GIFs. Forums where you knew everyone's signature by heart. Webrings. Guestbooks. People making things just
+    because they could.
+  </p>
+  <p>
+    Then I spent two decades keeping the machines running. Pagers at 3 AM. "Quick questions." Migrations that were "basically
+    done". I went from sysadmin to DevOps to whatever we're called this year and I watched the web slowly turn into five websites
+    screenshotting each other, an algorithm deciding what I'm allowed to see and bots talking to bots about bots.
+  </p>
+  <p>At some point I realised I'd spent my whole career keeping the Internet up and stopped enjoying being on it.</p>
+  <p>
+    The idea was born. meatproxy.space. A small corner for carbon-based intelligence: no feed, no ads, no engagement metrics, no
+    AI-generated anything. Just humans being weird. A guestbook you can actually sign. A Wall that doesn't rank you. A place that
+    could have been an email, but is a website instead, because why not.
+  </p>
+  <p>It runs on one small server I'm in charge of, which means that when it breaks, I'm the one who gets paged. Old habits.</p>
+  <p>
+    Welcome. Leave some nonsense in my <a href="/guestbook">guestbook</a>. If anything is down, it's DNS.
+  </p>
+  <h2>Is this an anti-AI site?</h2>
+  <p>
+    No. I use AI tools every day and some of them helped build this place. I'm not against the machines. I just want one corner of
+    the Internet where the person on the other side is actually a person. The only rule is about what gets posted: write it
+    yourself, badly if you have to. No bots and no generated text passed off as yours.
+  </p>
+  <h2>The rooms</h2>
+  <ul>
+    <li>
+      <a href="/meatspace">Meatspace</a>: the gathering place. Chronological discussions, signatures, inside jokes.
+    </li>
+    <li>
+      <a href="/wall">The Wall</a>: a shoutbox for short human transmissions.
+    </li>
+    <li>
+      <a href="/lab">MeatLab</a>: questionable experiments conducted under uncontrolled conditions.
+    </li>
+    <li>
+      <a href={SITE.haasUrl}>HaaS Division</a>: the overly serious corporate department nobody asked for. It is fiction.
+    </li>
+    <li>
+      <a href="/archive">The Archive</a>: preserving evidence of humanity's technological decisions.
+    </li>
+    <li>
+      <a href="/guestbook">Guestbook</a> and <a href="/webring">Webring</a>: the independent web, as it should be.
+    </li>
+  </ul>
+  <h2>House rules for the machine</h2>
+  <p>
+    Everything is in the order it was posted. The counters are real, so if the place is quiet, the homepage says 000003 and I'm
+    not going to pretend otherwise. When you get bored, the webring will send you to someone else's website. That's what it's for.
+  </p>
+  <h2>Who runs it</h2>
+  <p>
+    One human, on call.{' '}
+    {SITE.contact ? (
+      <>
+        Contact: <a href={`mailto:${SITE.contact}`}>{SITE.contact}</a>.
+      </>
+    ) : (
+      'Operator contact details are published on the privacy page.'
+    )}{' '}
+    {SITE.github && (
+      <>
+        Source: <a href={SITE.github}>{SITE.github}</a>.
+      </>
+    )}
+  </p>
+  <p class="mono small muted">Hosted on machines. The irony is not lost on me.</p>
+</Prose>

@@ -1,0 +1,46 @@
+---
+import Base from '../../layouts/Base.astro';
+import Panel from '../../components/ui/Panel.astro';
+import Empty from '../../components/ui/Empty.astro';
+import Pager from '../../components/ui/Pager.astro';
+import MeatspaceNav from '../../components/community/MeatspaceNav.astro';
+import ThreadTable from '../../components/community/ThreadTable.astro';
+import { api, qs } from '../../lib/api';
+import type { Page, ThreadSummary } from '../../lib/types';
+const sort = ['activity', 'newest', 'oldest', 'unanswered'].includes(Astro.url.searchParams.get('sort') ?? '')
+  ? Astro.url.searchParams.get('sort')!
+  : 'activity';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Page<ThreadSummary>>(Astro, `/threads${qs({ sort, page })}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+---
+
+<Base title="All discussions" section="meatspace">
+  <div class="grid-3">
+    <MeatspaceNav />
+    <div class="stack">
+      <h1>All discussions</h1>
+      <nav class="row small mono" aria-label="Sort">
+        Sort:{' '}
+        {['activity', 'newest', 'oldest', 'unanswered'].map((s) => (
+          <a href={`?sort=${s}`} aria-current={s === sort ? 'true' : undefined} class={s === sort ? 'tag lime' : 'tag'}>
+            {s === 'activity' ? 'Latest activity' : s}
+          </a>
+        ))}
+      </nav>
+      <Panel title={`${data.total} threads`}>
+        {data.items.length ? (
+          <ThreadTable threads={data.items} />
+        ) : (
+          <Empty title="No discussions yet.">A rare moment of human silence.</Empty>
+        )}
+        <Pager page={data.page} pages={data.pages} params={{ sort }} />
+      </Panel>
+    </div>
+    <aside>
+      <Panel title="No algorithm inside">
+        <p class="small">Threads are ordered by time. Nothing is ranked by engagement, popularity or a model's opinion of you.</p>
+      </Panel>
+    </aside>
+  </div>
+</Base>

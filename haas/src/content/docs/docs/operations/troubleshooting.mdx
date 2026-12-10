@@ -1,0 +1,110 @@
+---
+title: Troubleshooting
+description: Solutions to common problems with meat instances, the console, the terminal and the REST API.
+sidebar:
+  order: 5
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+This page lists common symptoms, their causes and how to resolve them. Start with the instance's state; most problems are explained by it.
+
+## Instances
+
+### Productivity is low but the instance is running
+
+Check, in order:
+
+1. **Workload above 80.** Thermal throttling multiplies productivity by 0.6. Stop assigning work and let the queue drain.
+2. **Stress above 70.** Each point above 70 reduces output. Sleep, leave or an empty queue reduce stress.
+3. **Low caffeine.** Below 10 the instance blocks entirely; between 10 and 40 it is merely slow.
+4. **High hunger.** Feed the instance.
+5. **Low energy.** Schedule maintenance.
+6. **Low motivation.** Cancel a meeting. It restores 8 motivation and is free.
+
+If all metrics are healthy and productivity is still low, the instance may be `h5.executive`, whose base productivity is 20. This is expected behaviour.
+
+### Instance is stuck in awaiting_coffee
+
+The instance has caffeine enabled and its caffeine level is below 10. It will not leave this state on its own. Refuel it:
+
+```bash
+instances coffee <id>
+```
+
+To prevent recurrence, alert at `caffeine < 20`, or provision the instance with caffeine disabled.
+
+### Coffee has no effect on h3.memory
+
+`h3.memory` prefers tea. Refuels add 10 caffeine instead of 35 and log `418: human prefers tea. Partial refuel applied.` This is documented behaviour. See [Caffeine management](/docs/human-compute/caffeine-management/).
+
+### Cannot schedule a meeting
+
+Either the instance is in a state that does not accept meetings (sleeping, on leave, burned out, provisioning or already in a meeting), or it was provisioned with meetings disabled:
+
+```text
+Meetings are disabled for this instance. Meeting Protection™ is working.
+```
+
+Consider whether this is a problem.
+
+### Instance will not wake up
+
+`wake` is only valid from `sleeping`. If the instance is on leave, use **Recall from holiday**, and review [Sleep and maintenance](/docs/human-compute/sleep-and-maintenance/) for the cost of doing so. If it is burned out, it is not asleep; it needs leave.
+
+### Instance resigned
+
+Resignation is terminal. There is no undo. If the instance was in a cluster, the cluster provisions a replacement automatically. Review stress history in the [log](/docs/operations/logging/) to understand what led to the burnout.
+
+### Instance is procrastinating
+
+Motivation fell below 30. Procrastination ends on its own once motivation recovers (it rises 1.5 per tick while procrastinating), or immediately when you assign work. The second option is faster and lowers motivation further, which may cause the next episode sooner.
+
+## Console and terminal
+
+### My fleet disappeared
+
+Console state is stored in your browser's `localStorage`. It is lost if you clear site data, use a private window, or switch browsers or devices. There is no server-side backup. See [Disaster recovery](/docs/operations/disaster-recovery/).
+
+### Instances from the console do not appear in the API
+
+This is expected. The API is stateless and has no access to your browser's storage. Console ids look like `meat-3fa1`; API ids look like `meat_8f92a`.
+
+### Service limit reached
+
+```text
+Service limit reached: 100 instances. Even we have limits.
+```
+
+Decommission instances you no longer need. Resigned and decommissioned instances do not count toward the limit. See [Service limits](/docs/reference/service-limits/).
+
+### Terminal says command not found
+
+The browser terminal implements a subset of `meatctl`. Type `help` for the list. Cluster management, feeding, meetings and holidays are available only in the console. See [meatctl](/docs/developer-tools/meatctl/).
+
+### Provisioning in moon-1 fails
+
+`moon-1` is planned. It has no breathable atmosphere, provisioning is unavailable and lunch delivery is not supported.
+
+## REST API
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `415 Unsupported Media Type` | Missing or wrong `Content-Type` on a `POST` | Send `Content-Type: application/json` |
+| `400` with `Unrecognized key` | Extra field in the body | Remove it. Bodies are validated strictly |
+| `400 Invalid human id` | Id does not match `^meat_[0-9a-f]{5}$` | Use lowercase hex, exactly five characters |
+| `404 Unknown action` | Action other than `coffee`, `sleep` or `meeting` | Use a supported action |
+| `404` on `/humans/{id}` | There is no endpoint to fetch a human | The API is stateless; keep the provisioning response |
+| `405 Method Not Allowed` | Wrong HTTP method | Check the `Allow` header |
+| `413 Content Too Large` | Body larger than 16 KiB | Send less. The human will not read all that |
+| `418 I'm a teapot` | Coffee `type` is `tea` | Use `espresso`, `filter` or `decaf` |
+| `429 Too Many Requests` | More than 60 requests per minute | Wait for `Retry-After` seconds |
+| CORS error in browser | Usually a network error or a typo in the URL | CORS is open for `GET`, `POST` and `OPTIONS` |
+
+<Aside type="tip">
+The [API playground](/playground) shows the full request and response, including headers, and is the quickest way to tell a client bug from an API response.
+</Aside>
+
+## Still stuck
+
+Check [Known issues](/docs/reference/known-issues/). If your problem is listed there, it is a feature of humanity and will not be fixed in this release. Otherwise, consult the [error code table](/docs/operations/error-codes/), or run `fortune` in the terminal for an explanation suitable for your status report.

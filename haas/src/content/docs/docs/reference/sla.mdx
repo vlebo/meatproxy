@@ -1,0 +1,89 @@
+---
+title: Service level agreement
+description: The MeatProxy SLA, including the advertised 66.6% availability target, how availability is measured, exclusions and MeatCredits.
+sidebar:
+  order: 4
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="note">
+This SLA is fictional. MeatProxy provides no service, collects no money and issues no real credits. The full text is in the [SLA legal page](/legal/sla).
+</Aside>
+
+## Availability target
+
+MeatProxy advertises a fictional monthly availability of **66.6%** for meat instances on the Professional and Enterprise plans. The Free Range plan has no SLA.
+
+66.6% was chosen as an honest approximation of the share of a standard working day during which a human is available for work, once the exclusions below are applied. It is, by a wide margin, the most accurate SLA in the industry.
+
+| Plan | SLA |
+| --- | --- |
+| Free Range | None |
+| Professional | 66.6% |
+| Enterprise | 66.6%, with regional redundancy |
+
+Enterprise does not raise the target. It provides more humans to fail to meet it.
+
+## How availability is measured
+
+```text
+availability = available minutes / (total minutes - excluded minutes)
+```
+
+An instance is **available** when it is in `running`, `procrastinating` or `awaiting_coffee`. Procrastination counts as available, because the instance is technically at its desk. All other states are unavailable, unless excluded.
+
+## Exclusions
+
+The following periods are excluded from availability calculations and do not count as downtime:
+
+- Nights
+- Weekends
+- Holidays
+- Lunch
+- Coffee breaks
+- Meetings
+- Mondays
+- Friday afternoons
+- Existential crises
+- Weather considered too nice for work
+
+Exclusions apply cumulatively. After all exclusions, the measurement window for a typical month is approximately Tuesday to Thursday mornings, outside meetings.
+
+<Aside type="caution">
+Friday afternoon performance is not covered by the SLA. Neither is Monday compatibility, which remains experimental. Workloads with deadlines on these days should be scheduled earlier in the week.
+</Aside>
+
+## Service credits
+
+If monthly availability falls below 66.6%, you are eligible for service credits, paid in **MeatCredits**, a fictional currency with no monetary value.
+
+| Monthly availability | Service credit |
+| --- | --- |
+| 50.0% to below 66.6% | 10% of the monthly instance fee, in MeatCredits |
+| 33.3% to below 50.0% | 25%, in MeatCredits |
+| Below 33.3% | 50%, in MeatCredits, and a sincere apology |
+
+MeatCredits can be redeemed for nothing. They do not expire, which is the one respect in which they outperform most loyalty points.
+
+## Claiming credits
+
+To claim credits, submit a request that includes:
+
+1. The affected instance ids.
+2. The dates and times of each unavailability period.
+3. Evidence that each period was not covered by an exclusion.
+
+Requests must be submitted in triplicate if any affected instance is in `eu-central-office-1`. Requests submitted on a Monday or Friday afternoon are processed under the same exclusions they are claiming against.
+
+## What the SLA does not cover
+
+- Quality of output. An available instance may still produce the wrong thing.
+- Failures caused by the customer, including excessive meetings, unreasonable deadlines and recalls from holiday.
+- Failures in `moon-1`, which is not provisionable.
+- Resignations. An instance that has resigned has ended its service agreement, which takes precedence over ours.
+- The API. The REST API is a simulation and provides no availability guarantee, though its `/health` endpoint is optimistic.
+
+## Platform status
+
+Current and historical availability for platform services, including the 90-day uptime of each regional cluster, is published on the [status page](/status). At the time of writing, the North American Meat Cluster reports 66.9%, narrowly within SLA, and Friday Productivity reports 41.0%, which is excluded.

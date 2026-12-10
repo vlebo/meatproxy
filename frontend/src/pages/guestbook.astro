@@ -1,0 +1,174 @@
+---
+import VerifyNotice from '../components/ui/VerifyNotice.astro';
+import Base from '../layouts/Base.astro';
+import Pager from '../components/ui/Pager.astro';
+import Empty from '../components/ui/Empty.astro';
+import { api } from '../lib/api';
+import type { Guestbook } from '../lib/types';
+import { date, pad6 } from '../lib/format';
+const page = Math.max(1, Number(Astro.url.searchParams.get('page')) || 1);
+const data = await api<Guestbook>(Astro, `/guestbook?page=${page}`);
+if (page > data.pages) return Astro.rewrite('/404'); // past the last page: not an empty 200
+const me = Astro.locals.me;
+const canSign = me.authenticated ? me.verified : data.anonymous_enabled; // signed-in but unverified: the backend refuses
+---
+
+<Base title="Guestbook" description="Evidence of existence. You were here. Leave a trace." section="guestbook">
+  <div class="book">
+    <header class="center">
+      <img src="/brand/symbol-pixel.svg" width="48" height="48" alt="" style="image-rendering:pixelated" />
+      <h1>Evidence of existence.</h1>
+      <p>
+        You were here.
+        <br />
+        Leave a trace before returning to the physical world.
+      </p>
+      <p class="pixel small">★ {pad6(data.total)} ENTRIES ★</p>
+    </header>
+    {canSign ? (
+      <form
+        method="post"
+        data-api="/guestbook"
+        data-method="POST"
+        {...(me.authenticated && !data.members_premoderated ? { 'data-redirect': '/guestbook' } : { 'data-reset': '' })}
+        class="panel sign"
+      >
+        <div class="bar">
+          <span>Sign the guestbook</span>
+        </div>
+        <div class="body">
+          <div class="cols">
+            <div class="field">
+              <label for="g-n">Name</label>
+              <input
+                id="g-n"
+                name="name"
+                required
+                maxlength="48"
+                value={me.authenticated ? me.username : ''}
+                readonly={me.authenticated}
+              />
+            </div>
+            <div class="field">
+              <label for="g-l">Location (optional)</label>
+              <input id="g-l" name="location" maxlength="48" placeholder="The Internet" />
+            </div>
+            <div class="field">
+              <label for="g-w">Website (optional)</label>
+              <input id="g-w" name="website" type="url" maxlength="255" placeholder="https://" data-nullable />
+            </div>
+          </div>
+          <div class="field">
+            <label for="g-m">Message</label>
+            <textarea id="g-m" name="message" required minlength="2" maxlength="1000" rows="3"></textarea>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label for="g-hp">Leave this empty</label>
+            <input id="g-hp" name="homepage_url" tabindex="-1" autocomplete="off" />
+          </div>
+          <input type="hidden" name="form_ts" data-type="number" value={Date.now()} />
+          <p class="small muted">
+            {me.authenticated && me.verified
+              ? data.members_premoderated
+                ? 'Entries are reviewed by a Meatkeeper before appearing.'
+                : 'Verified members appear immediately.'
+              : 'Anonymous entries are reviewed by a Meatkeeper before appearing. No email required.'}{' '}
+            One link max.
+          </p>
+          <p class="form-error" data-error role="alert"></p>
+          <p class="form-ok" data-ok role="status"></p>
+          <button class="btn primary" type="submit">
+            Sign the guestbook
+          </button>
+        </div>
+      </form>
+    ) : me.authenticated ? (
+      <VerifyNotice />
+    ) : (
+      <p class="empty">
+        Anonymous signing is paused. <a href="/join">Join the network</a> to sign.
+      </p>
+    )}
+    <ol class="entries">
+      {data.items.map((e) => (
+        <li class="entry">
+          <p class="label">ENTRY #{pad6(e.number)}</p>
+          <dl>
+            <dt>Name</dt>
+            <dd>{e.author?.username ? <a href={`/meat/${e.author.username}`}>{e.name}</a> : e.name}</dd>
+            {e.location && (
+              <>
+                <dt>Location</dt>
+                <dd>{e.location}</dd>
+              </>
+            )}
+            {e.website && (
+              <>
+                <dt>Website</dt>
+                <dd>
+                  <a href={e.website} rel="nofollow ugc noopener noreferrer" target="_blank">
+                    {e.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                  </a>
+                </dd>
+              </>
+            )}
+          </dl>
+          <blockquote>“{e.message}”</blockquote>
+          <p class="small mono muted">
+            Signed: {date(e.created_at)}{' '}
+            {me.authenticated && (
+              <button type="button" class="btn small ghost" data-report={`guestbook:${e.id}`}>
+                Report
+              </button>
+            )}
+          </p>
+        </li>
+      ))}
+    </ol>
+    {data.total === 0 && <Empty title="The guestbook is empty.">Be the first evidence of existence.</Empty>}
+    <Pager page={data.page} pages={data.pages} />
+  </div>
+</Base>
+<style>
+  .book {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .center {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+  .sign {
+    margin-bottom: 2rem;
+  }
+  .entries {
+    list-style: none;
+    padding: 0;
+  }
+  .entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1rem;
+    box-shadow: 4px 4px 0 var(--border-soft);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    margin: 0.4rem 0;
+    font-size: 0.92rem;
+  }
+  dt {
+    font: 600 0.74rem var(--f-mono);
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  :global([data-section='guestbook']) body {
+    background-image: radial-gradient(circle at 20% 20%, var(--grid) 2px, transparent 2px);
+    background-size: 30px 30px;
+  }
+</style>

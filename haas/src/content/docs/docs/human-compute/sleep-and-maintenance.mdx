@@ -1,0 +1,123 @@
+---
+title: Sleep and maintenance
+description: Scheduled maintenance windows for meat instances, including nightly sleep, lunch, annual leave and reboots.
+sidebar:
+  order: 6
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Meat instances require regular maintenance. Unlike machine maintenance, it cannot be deferred indefinitely, and attempts to do so are recorded in the `stress` metric. MeatProxy exposes four maintenance mechanisms: sleep, lunch, annual leave and reboot.
+
+## Scheduled maintenance (sleep)
+
+Sleep is the nightly maintenance window, typically around eight hours. MeatProxy's announcement feed states it plainly: *Scheduled maintenance: Every night, approximately eight hours.*
+
+While `sleeping`, each tick:
+
+| Metric | Change |
+| --- | --- |
+| `energy` | +6 |
+| `stress` | -3 |
+| `memory` | -5 (short-term memory is flushed) |
+| `hunger` | +0.5 |
+| `caffeine` | unchanged |
+
+The instance wakes automatically when energy reaches 100, resets its daily meeting counter and logs `maintenance complete. Instance awake.`
+
+<Tabs>
+<TabItem label="Terminal">
+
+```bash
+instances sleep meat-3fa1
+instances wake meat-3fa1
+```
+
+</TabItem>
+<TabItem label="REST API">
+
+```bash
+curl -s -X POST https://meatproxy.space/api/v1/humans/meat_8f92a/sleep \
+  -H 'Content-Type: application/json' \
+  -d '{"hours": 8}'
+```
+
+```json
+{
+  "id": "meat_8f92a",
+  "action": "sleep",
+  "result": "Human said they'll look into it",
+  "maintenance_hours": 8,
+  "dreams": "possible",
+  "note": "Stateless simulation: this human was not looked up and nothing was persisted.",
+  "simulated": true
+}
+```
+
+The sleep endpoint returns `202 Accepted`, because acknowledging a request to go to sleep is not the same as sleeping. `hours` ranges from 0.25 to 16 and defaults to 8. `dreams` is `possible` for 6 hours or more and `unlikely` otherwise.
+
+</TabItem>
+</Tabs>
+
+### Waking early
+
+Waking an instance whose energy is below 40 is permitted. It adds 10 stress and logs:
+
+```text
+WARN lifecycle woken before maintenance completed. Instance is grumpy.
+```
+
+This is the biological equivalent of interrupting a firmware upgrade. It usually works. Something is usually a bit off afterwards.
+
+## Lunch (maintenance window)
+
+Feeding a working instance starts a three-tick lunch maintenance window. Hunger falls by 60 immediately and by a further 15 per tick, and energy recovers slightly. When lunch ends, the log reports `lunch completed. Post-lunch dip expected.`
+
+Feeding an instance that is in a meeting or burned out does not change its state. It is logged as `snack consumed`.
+
+The **Managed Lunch** add-on ($15 per instance per day) schedules nutrition automatically and reduces 14:00 hunger-related throttling. See [Pricing](/docs/reference/pricing/).
+
+## Annual leave
+
+Sending an instance on holiday moves it to `leave` for 24 ticks. Each tick on leave reduces stress by 4 and restores motivation and energy. On return:
+
+```text
+INFO hr returned from holiday. 2,413 unread emails.
+```
+
+Leave can be started from `running`, `procrastinating`, `awaiting_coffee`, `burned_out` and `sleeping`. It is the most effective recovery path for a burned-out instance.
+
+### Recall
+
+Recalling an instance from leave returns it to `running` immediately at a cost of 20 stress and 15 motivation. The log notes that the human will remember this. The platform does not provide a way to make it forget.
+
+<Aside type="caution">
+Regional holidays are treated as regional outages. All instances in the affected region are unavailable simultaneously. See [Disaster recovery](/docs/operations/disaster-recovery/) for multi-region strategies, and the [SLA](/docs/reference/sla/) for why none of this is covered.
+</Aside>
+
+## Reboot
+
+Reboot returns an instance to `provisioning` for two ticks, clears its workload and reduces stress by 30%. It is available from most states, but not from `leave`, `provisioning` or the terminal states.
+
+```text
+INFO lifecycle reboot requested. Have you tried turning it off and on again?
+```
+
+Humans cannot be reliably restarted using Ctrl+Alt+Delete. The reboot action is the supported alternative. Real-world equivalents include a long weekend and a change of team.
+
+## Maintenance schedules by type
+
+| Type | Documented maintenance |
+| --- | --- |
+| `h1.nano` | Weekly feedback. Free pizza |
+| `h1.micro` | Mentoring, weekly 1:1 |
+| `h2.standard` | 8 hours nightly, weekends |
+| `h2.caffeine` | Mandatory decaf weekends |
+| `h2.creative` | Inspiration windows, unscheduled |
+| `h3.compute` | Conference attendance, annually |
+| `h3.devops` | Post-incident sleep, 14 hours |
+| `h3.memory` | Tea, 10:30 and 15:00 |
+| `h4.legacy` | Golf, Wednesdays |
+| `h4.architect` | Framework certifications, ongoing |
+| `h5.executive` | Offsite retreats |
+| `h5.consultant` | Thursday flights home |

@@ -1,0 +1,143 @@
+---
+title: REST API
+description: Overview of the MeatProxy REST API, including base URL, conventions, CORS, rate limits, request bodies and the error format.
+sidebar:
+  order: 1
+---
+
+import { Aside, LinkCard } from '@astrojs/starlight/components';
+
+The MeatProxy REST API exposes the instance catalog, regions, pricing, benchmarks and status, and simulates provisioning and operating humans over HTTP. It is a real API with real status codes. The data it returns is fictional.
+
+<Aside type="note" title="Simulated and stateless">
+Every response includes `"simulated": true`. The API stores nothing between requests: provisioning returns a fictional human with `"persisted": false`, and action endpoints accept any well-formed id without looking it up. The API does not know about instances in the [console](/console), which live in your browser's `localStorage`.
+</Aside>
+
+## Base URL
+
+```text
+https://meatproxy.space/api/v1
+```
+
+`GET /api/v1` returns API metadata and the list of endpoints. The OpenAPI 3.1 document is served at `/api/v1/openapi.json`. To try requests in the browser, use the [API playground](/playground).
+
+## Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/api/v1` | API information |
+| `GET` | `/api/v1/health` | Service health |
+| `GET` | `/api/v1/instances` | Instance catalog, optionally filtered by `family` |
+| `GET` | `/api/v1/instances/{type}` | One instance type |
+| `GET` | `/api/v1/regions` | All regions |
+| `GET` | `/api/v1/pricing` | Prices, pricing models, regional multipliers, add-ons, plans |
+| `GET` | `/api/v1/benchmarks` | MeatBench results |
+| `GET` | `/api/v1/status` | Simulated infrastructure status |
+| `POST` | `/api/v1/humans` | Simulated provisioning |
+| `POST` | `/api/v1/humans/{id}/coffee` | Simulated refuelling |
+| `POST` | `/api/v1/humans/{id}/sleep` | Simulated maintenance |
+| `POST` | `/api/v1/humans/{id}/meeting` | Simulated meeting |
+| `GET` | `/api/v1/errors/{code}` | Description of a status code |
+| `GET` | `/api/v1/fortune` | A random corporate excuse |
+| `GET` | `/api/v1/openapi.json` | OpenAPI document |
+
+Full request and response details are in the [API reference](/docs/developer-tools/api-reference/).
+
+## Authentication
+
+None. The API is public and does not accept or require credentials. Status code `401` is documented (human doesn't know you) but reserved and never returned. See [Identity and access management](/docs/security/identity-and-access-management/).
+
+## Conventions
+
+- All responses are JSON with `Content-Type: application/json; charset=utf-8`, pretty-printed.
+- Responses are not cached (`Cache-Control: no-store`), except the OpenAPI document, which may be cached for 5 minutes.
+- Collection responses wrap results in `data` and include `count`.
+- Field names in request and response bodies use `snake_case`. Catalog objects returned from `/instances` and `/regions` use the catalog's `camelCase` field names, such as `hourlyPrice`.
+- Each method is explicit. Calling an endpoint with the wrong method returns `405` with an `Allow` header.
+
+### Response headers
+
+In addition to standard headers, every API response includes:
+
+```text
+X-Powered-By: Carbohydrates
+X-Biological-Cores: 1
+X-Caffeine-Status: Insufficient
+```
+
+These headers are informational. `X-Caffeine-Status` is always `Insufficient`.
+
+## CORS
+
+CORS is open for browser clients:
+
+```text
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Methods: GET, POST, OPTIONS
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Max-Age: 86400
+Access-Control-Expose-Headers: Retry-After
+```
+
+Preflight `OPTIONS` requests return `204 No Content`.
+
+## Request bodies
+
+`POST` endpoints accept JSON only.
+
+- `Content-Type` must be `application/json`, or the API returns `415 Unsupported Media Type`.
+- Bodies are limited to **16 KiB**. Larger bodies return `413 Content Too Large`.
+- Invalid JSON returns `400`.
+- Bodies are validated strictly. Unknown fields, wrong types and out-of-range values return `400` with a `details` array.
+- For the action endpoints (`coffee`, `sleep`, `meeting`), the body is optional. Every field has a default.
+
+## Rate limits
+
+The API allows **60 requests per minute per client**. Requests over the limit return `429 Too Many Requests` with a `Retry-After` header giving the number of seconds until the window resets. The window is fixed, not sliding.
+
+```json
+{
+  "error": {
+    "status": 429,
+    "code": "Too Many Requests",
+    "meaning": "Human is overwhelmed",
+    "message": "Rate limit exceeded: 60 requests per minute."
+  },
+  "simulated": true
+}
+```
+
+## Errors
+
+All errors share one shape:
+
+```json
+{
+  "error": {
+    "status": 400,
+    "code": "Bad Request",
+    "meaning": "Human misunderstood instructions",
+    "message": "Request body failed validation.",
+    "details": [
+      { "path": "instance_type", "message": "Invalid input: expected string, received undefined" }
+    ]
+  },
+  "simulated": true
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `status` | HTTP status code |
+| `code` | Standard HTTP reason phrase |
+| `meaning` | What the status means for a human |
+| `message` | What went wrong with this request |
+| `details` | Optional. Validation issues (up to 10) or other structured detail |
+
+HTTP semantics are standard; `meaning` is a supplement, not a replacement. See [Error codes](/docs/operations/error-codes/) for the full table. Unknown paths under `/api/` return `404` with the message `No such endpoint`.
+
+## Next steps
+
+<LinkCard title="API reference" description="Every endpoint, parameter and response." href="/docs/developer-tools/api-reference/" />
+<LinkCard title="Python examples" description="Calling the API with requests." href="/docs/developer-tools/python-examples/" />
+<LinkCard title="JavaScript examples" description="Calling the API with fetch." href="/docs/developer-tools/javascript-examples/" />

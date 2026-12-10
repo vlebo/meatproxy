@@ -1,0 +1,115 @@
+---
+title: Identity and access management
+description: How identities, roles and permissions work on MeatProxy, for operators, instances and API clients.
+sidebar:
+  order: 1
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Identity and access management (IAM) controls who can do what to which humans. MeatProxy separates three kinds of identity: **operators**, who manage the fleet; **instances**, who are the fleet; and **API clients**, who are anonymous.
+
+## Current implementation
+
+<Aside type="note">
+In V1, there is no login and no permission system. The REST API is public and unauthenticated. The console and terminal run entirely in your browser, so the only operator is you and the only access control is your screen lock. The model below describes how roles are organised conceptually, and how the platform reports your identity.
+</Aside>
+
+```bash
+whoami
+```
+
+```text
+meat-operator (role: control-plane, clearance: snacks)
+```
+
+Every terminal session runs as `meat-operator` in the control plane with snack-level clearance. Snack-level clearance grants access to the kitchen and to every human in the fleet, which is the standard permission model of most organisations.
+
+## Principals
+
+| Principal | Description | Authenticates with |
+| --- | --- | --- |
+| Operator | A person managing instances in the console or terminal | Nothing, in V1 |
+| Instance | A meat instance | Biological authentication: face, voice, a lanyard |
+| API client | Any HTTP client | Nothing. `401` is reserved and never returned |
+
+The Biological Authentication service is listed on the [status page](/status). It recognises instances by appearance and fails open when someone holds the door.
+
+## Roles
+
+MeatProxy defines roles by position in the organisation rather than by permission sets, because that is how permissions are actually granted.
+
+| Role | Plane | Typical permissions |
+| --- | --- | --- |
+| `control-plane` | Control | Provision, assign, schedule meetings, approve leave |
+| `data-plane` | Data | Process workloads; request leave; decline meetings, in theory |
+| `hr` | Policy | Enforce policy; approve or block lifecycle operations |
+| `auditor` | Read-only | Read logs, ask why |
+| `intern` | Data, limited | Read access to the shared drive; write access to the onboarding guide |
+
+### Least privilege
+
+Grant each principal the minimum access it needs. In biological systems, this is complicated by two effects:
+
+- **Privilege accumulation.** Long-running instances acquire access over years and never lose it. A `h4.legacy` instance may hold the only credentials to a system nobody else knows exists.
+- **Implicit privilege.** Some instances can do things because people assume they are allowed to. Executives, for example, are rarely asked for authorisation.
+
+Review access quarterly. Remove access on decommissioning. The decommission action clears an instance's workload but does not, in the real world, revoke its badge; that step is manual.
+
+## Policies
+
+Conceptually, policies are written as allow and deny statements:
+
+```json
+{
+  "version": "2026-11-01",
+  "statements": [
+    {
+      "effect": "allow",
+      "principal": "role:control-plane",
+      "action": ["instances:provision", "instances:assign", "instances:meeting"],
+      "resource": "cluster:platform-team/*"
+    },
+    {
+      "effect": "deny",
+      "principal": "*",
+      "action": "instances:meeting",
+      "resource": "*",
+      "condition": { "instance.meetings_enabled": false }
+    },
+    {
+      "effect": "deny",
+      "principal": "*",
+      "action": "instances:recall",
+      "resource": "*",
+      "condition": { "instance.status": "leave", "reason": "could have been an email" }
+    }
+  ]
+}
+```
+
+The second statement is enforced today: instances provisioned with meetings disabled reject meeting requests. The rest is the policy that every organisation intends to have.
+
+## API access
+
+The API has no authentication. It is safe to call from any client because it holds no data and changes no state. Access is limited by:
+
+- A rate limit of 60 requests per minute per client.
+- A request body limit of 16 KiB.
+- Strict input validation on every `POST` endpoint.
+
+See [REST API](/docs/developer-tools/rest-api/).
+
+## Session management
+
+There are no sessions. Your console state persists in `localStorage` until you clear it. Leaving the terminal is not supported:
+
+```bash
+exit
+```
+
+```text
+There is no escape from enterprise infrastructure.
+```
+
+Close the browser tab instead.

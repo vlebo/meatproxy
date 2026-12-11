@@ -1,0 +1,9 @@
+---
+import LabTool from '../../layouts/LabTool.astro';
+import Intake from '../../components/lab/Intake.vue';
+const signedIn = Astro.locals.me.authenticated;
+---
+
+<LabTool slug="meat-proxy-intake">
+  <Intake client:load signedIn={signedIn} />
+</LabTool>

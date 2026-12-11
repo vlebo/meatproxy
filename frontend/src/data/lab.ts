@@ -47,5 +47,13 @@ export const LAB_TOOLS = [
     nature: 'Fiction. Cannot distinguish humans from bots.',
     icon: '☺',
   },
+  {
+    slug: 'meat-proxy-intake',
+    name: 'Meat Proxy Intake',
+    title: 'Has your job turned you into a meat proxy?',
+    blurb: 'Eight questions, a level and a root cause. Usually the job.',
+    nature: 'Self-reported. A support group, not a diagnosis.',
+    icon: '⇆',
+  },
 ] as const;
 export type LabSlug = (typeof LAB_TOOLS)[number]['slug'];

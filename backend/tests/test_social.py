@@ -376,3 +376,11 @@ def test_export_lists_moderation_actions_but_not_the_moderator(human, other):
     mod = human.get("/api/v1/me/export").json()["moderation"]
     assert [m["action"] for m in mod] == ["warn"] and "be nice" not in str(mod)  # staff notes stay staff-only
     assert "nullbyte" not in str(mod)
+
+
+def test_lab_events_award_their_badge(human):
+    r = human.post("/api/v1/me/lab-events", json={"tool": "meat-proxy-intake"})
+    assert r.json() == {"badge": "certified-meat-proxy"}
+    assert human.post("/api/v1/me/lab-events", json={"tool": "made-up"}).status_code == 404
+    pub = Client(app).get("/api/v1/meat/KernelPanic").json()
+    assert "certified-meat-proxy" in [b["key"] for b in pub["badges"]]

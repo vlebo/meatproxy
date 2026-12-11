@@ -13,6 +13,8 @@ CHANNELS = [
     ("introduce-your-meat", "introduce-your-meat", "New member introductions."),
     ("actually-useful", "actually-useful", "Occasionally useful discoveries."),
     ("meta", "meta", "Feedback, feature suggestions and discussion about MeatProxy itself."),
+    # Added after launch: init() appends new channels, so they go at the end.
+    ("confessions", "confessions", "Things you forwarded without reading. Meat proxies welcome, no judgement."),
 ]
 
 REACTIONS = {
@@ -57,6 +59,7 @@ BADGES = {
     "meeting-survivor": ("Meeting Survivor", "Used the Meeting Cost Calculator while signed in.", "earned"),
     "independent-web": ("Independent Web", "Has an approved webring website.", "earned"),
     "early-meat": ("Early Meat", "Joined during the launch period.", "earned"),
+    "certified-meat-proxy": ("Certified Meat Proxy", "Filled in the Meat Proxy intake form.", "earned"),
     "caffeine-dependent": ("Caffeine Dependent", "Self-declared.", "self"),
     "free-range-meat": ("Free Range Meat", "Self-declared.", "self"),
 }
@@ -65,6 +68,7 @@ SELF_BADGES = {k for k, v in BADGES.items() if v[2] == "self"}
 LAB_EVENT_BADGES = {
     "meeting-cost": "meeting-survivor",
     "human-benchmark": "human-error",
+    "meat-proxy-intake": "certified-meat-proxy",
 }
 
 CHECKIN_STATUSES = {
@@ -109,6 +113,11 @@ DAILY_QUESTIONS = [
     "What tab has been open in your browser the longest?",
     "What did the Internet teach you that school didn't?",
     "What is something you're proudly bad at?",
+    "What did you forward today without reading it?",
+    "What is the last thing you wrote entirely yourself at work?",
+    "Which meeting was really two chatbots talking through their humans?",
+    "What would you do with the time if you stopped proxying for a week?",
+    "What is the most obviously generated thing someone sent you this week?",
 ]
 
 ARCHIVE_CATEGORIES = [

@@ -5,6 +5,7 @@ import { translate, FALLBACK_CORPORATE } from '../../src/lib/lab/translator';
 import { accuracy, classify } from '../../src/lib/lab/bench';
 import { assess } from '../../src/lib/lab/airisk';
 import { certify } from '../../src/lib/lab/captcha';
+import { diagnose, QUESTIONS } from '../../src/lib/lab/intake';
 import { avatarSvg, resolve } from '../../src/lib/avatar';
 import { buttonSvg, BUTTONS } from '../../src/data/buttons';
 
@@ -94,6 +95,18 @@ describe('scoring', () => {
     expect(hi.risk).toBe(97);
   });
   it('captcha', () => expect(certify(8).level).toBe('Suspiciously Human'));
+  it('meat proxy intake: level spans 0..5 and blames the job when the job answers dominate', () => {
+    const none = QUESTIONS.map(() => 0);
+    expect(diagnose(none).level).toBe(0);
+    expect(diagnose(QUESTIONS.map(() => 2)).level).toBe(5);
+    expect(diagnose(QUESTIONS.map(() => 2)).symptoms).toHaveLength(3);
+    const job = [...none];
+    job[2] = 2;
+    job[5] = 2;
+    expect(diagnose(job).cause).toMatch(/the job/);
+    expect(diagnose([2, 2, 0, 0, 0, 0, 0, 0]).cause).toMatch(/the era/);
+    expect(diagnose([9, -3, NaN, 1, 1, 1, 1, 1]).score).toBe(7); // clamped
+  });
 });
 
 describe('assets', () => {

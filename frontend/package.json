@@ -20,22 +20,22 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@astrojs/node": "^11.1.15",
-    "@astrojs/vue": "^7.1.6",
+    "@astrojs/node": "^11.2.0",
+    "@astrojs/vue": "^7.1.7",
     "astro": "^7.4.14",
     "vue": "^3.5.47"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^24.19.4",
-    "eslint": "^10.15.0",
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
     "eslint-plugin-astro": "^3.2.1",
     "eslint-plugin-vue": "^10.12.1",
     "globals": "^17.14.0",
     "happy-dom": "^21.0.4",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",
     "typescript": "~6.0",
     "typescript-eslint": "^8.74.0",

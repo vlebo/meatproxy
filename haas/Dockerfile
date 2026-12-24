@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- deps: install from the lockfile ----
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS deps
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -18,7 +18,7 @@ ENV SITE_URL=$SITE_URL PUBLIC_GITHUB_URL=$PUBLIC_GITHUB_URL PUBLIC_SITE_NAME=$PU
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 # ---- runtime: only what the server needs ----
-FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS runtime
+FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runtime
 # Alpine security fixes newer than the base image, and no npm (never used at runtime; its bundled libraries get flagged).
 RUN apk upgrade --no-cache && apk add --no-cache tini \
   && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack

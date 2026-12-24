@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS build
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -9,7 +9,7 @@ ARG SITE_URL=https://meatproxy.space
 ENV SITE_URL=$SITE_URL
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-trixie-slim@sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 AS runtime
+FROM node:24-trixie-slim@sha256:fc3d17e5f2086c620cceb5410af6a7b1e44e6e3079865fbd991101784c896fe6 AS runtime
 # Debian security fixes newer than the base image, and no npm: the server never installs at runtime, and npm's bundled
 # libraries are what image scans flag.
 RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/* \
